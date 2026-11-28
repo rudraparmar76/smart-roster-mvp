@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import {
   RosterError, allocationSchema, brandSchema, dateValue, employeeSchema, holidaySchema, indexCatalog,
   podSchema, processSchema, readInput, validateCatalog,
@@ -47,7 +48,7 @@ function applyCatalogEdit(catalog, group, key, mode, raw) {
     const body = readInput(processSchema.omit({ id: true }), raw);
     const brand = existing ?? findRecord(catalog.brands, raw.brandId);
     if (existing && raw.brandId !== existing.id) throw new RosterError('Keep an existing work area in its original brand.');
-    if (!body.calendar) body.calendar = undefined;
+    if (existing && !body.calendar) delete findRecord(existing.processes, key).calendar;
     updateList(brand.processes, key, mode, body);
     return;
   }
@@ -71,7 +72,11 @@ export async function editCatalog(workspace, { group, key, mode, record }) {
   const catalog = structuredClone(workspace.catalog);
   const previous = indexCatalog(workspace.catalog);
   applyCatalogEdit(catalog, group, key, mode, record);
-  workspace.catalog = validateCatalog(catalog);
+  const updated = validateCatalog(catalog);
+  if (isDeepStrictEqual(workspace.catalog, updated)) {
+    return { message: 'These settings already match the saved record.', unchanged: true, impact: [] };
+  }
+  workspace.catalog = updated;
   const next = indexCatalog(workspace.catalog);
   const impact = [];
 

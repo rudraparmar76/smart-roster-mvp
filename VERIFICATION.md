@@ -7,7 +7,9 @@
 | Manual editing and finalization | A manual assignment survived regeneration. An invalid pin was rejected. Unresolved shortages blocked finalization. Applying a later change reopened the draft for review. |
 | Settings | Tests created, edited, and removed a pod, employee, brand, work area, and eligibility records. An exact-date staffing change and a holiday rechecked only affected dates. Related records blocked unsafe deletion. |
 | PostgreSQL | Tests reopened a persisted embedded PostgreSQL database, rejected a stale revision, and rolled back a failed save along with its revision. |
-| Website | Eleven automated tests passed. The React first-visit, roster, and settings markup rendered. Vite compiled the site and the built application served its assets and passed the live local HTTP workflow. |
+| What-if preview | Availability and manual assignment simulations showed proposed impact and left saved rosters and history untouched. A stale preview could not be applied. |
+| Audit and sign-in | Separate manager accounts received distinct attribution. History retained the reason, time, before-and-after values, and affected work. A failed audit insert rolled back the roster change. An older workspace opened with its existing records. |
+| Website | Seventeen automated tests passed. Vite compiled the React app. The built site passed sign-in, generation, preview, apply, history, and finalization over local HTTP. |
 
 The browser-facing HTTP workflow was tested against embedded PostgreSQL. The separate desktop browser preview could not reach the development server from this environment.
 

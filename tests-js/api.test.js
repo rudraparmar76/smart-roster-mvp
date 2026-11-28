@@ -1,37 +1,46 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { PGlite } from '@electric-sql/pglite';
 import { createApp } from '../server/app.js';
 import { connectWorkspace } from '../server/store.js';
 import { summarizeMonth } from '../server/rosters.js';
+import { seedCatalog } from '../server/calendar.js';
 
-export async function testWebsite(t, store) {
+const firstManager = { username: 'owner-test', name: 'Roster Owner', password: 'example-owner-password' };
+const reason = 'Verify the scheduling change';
+
+async function testWebsite(t, store, initialCookie) {
   const server = createApp(store).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
   const url = `http://127.0.0.1:${server.address().port}`;
-  return async (path, { method = 'GET', data, headers } = {}) => {
+  let cookie = initialCookie;
+  const request = async (path, { method = 'GET', data, headers } = {}) => {
     const response = await fetch(url + path, {
-      method, headers: { 'Content-Type': 'application/json', ...headers },
+      method, headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...headers },
       body: data === undefined ? undefined : JSON.stringify(data),
     });
+    const session = response.headers.get('set-cookie');
+    if (session) cookie = session.split(';')[0];
     return { code: response.status, body: await response.json() };
   };
+  request.cookie = () => cookie;
+  return request;
 }
 
 test('PostgreSQL keeps a monthly draft, validates editing, detects stale saves, and retains it after restart', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'smart-roster-sql-'));
   let store = await connectWorkspace({ dataDir: directory });
   t.after(async () => { await store.close(); await rm(directory, { recursive: true }); });
-  const api = await testWebsite(t, {
-    read: () => store.read(), commit: (...args) => store.commit(...args), ping: () => store.ping(),
-  });
+  let api = await testWebsite(t, store);
+  assert.equal((await api('/api/auth/setup', { method: 'POST', data: firstManager })).code, 200);
   const month = '/api/rosters/2026-11';
   const review = () => api(month);
-  const send = (path, method, data) => api(path, { method, data });
+  const send = (path, method, data) => api(path, { method, data: { reason, ...data } });
   let state = (await review()).body;
   assert.equal(state.status, 'empty');
   const generated = await send(month + '/generate', 'POST', { revision: state.revision });
@@ -61,6 +70,8 @@ test('PostgreSQL keeps a monthly draft, validates editing, detects stale saves, 
 
   await store.close();
   store = await connectWorkspace({ dataDir: directory });
+  api = await testWebsite(t, store, api.cookie());
+  assert.equal((await api('/api/auth/status')).body.user.username, firstManager.username);
   assert.equal((await store.read()).absences['2026-11-17'].e01, 'leave');
   const cleared = await send('/api/availability', 'PUT', { ...leave, revision: state.revision, kind: null });
   assert.equal(cleared.code, 200);
@@ -97,10 +108,12 @@ test('what-if requests leave the database unchanged and an old preview cannot be
   const store = await connectWorkspace();
   t.after(() => store.close());
   const api = await testWebsite(t, store);
+  assert.equal((await api('/api/auth/setup', { method: 'POST', data: firstManager })).code, 200);
   const month = '/api/rosters/2026-11';
-  const create = await api(month + '/generate', { method: 'POST', data: { revision: 0 } });
+  const create = await api(month + '/generate', { method: 'POST', data: { revision: 0, reason } });
   assert.equal(create.code, 200);
   const before = await store.read();
+  const historyBefore = await store.audit.list({});
   const leave = { revision: before.revision, start: '2026-11-17', employeeId: 'e01', kind: 'leave' };
 
   const preview = await api('/api/availability/preview', { method: 'POST', data: leave });
@@ -124,10 +137,110 @@ test('what-if requests leave the database unchanged and an old preview cannot be
   } });
   assert.deepEqual(future.body.withoutRoster, ['2026-12-01', '2026-12-02']);
   assert.deepEqual(await store.read(), before);
+  assert.deepEqual(await store.audit.list({}), historyBefore);
 
-  const applied = await api(month + '/assignment', { method: 'PUT', data: pin });
+  const applied = await api(month + '/assignment', { method: 'PUT', data: { ...pin, reason } });
   assert.equal(applied.code, 200);
-  const stale = await api('/api/availability', { method: 'PUT', data: leave });
+  const stale = await api('/api/availability', { method: 'PUT', data: { ...leave, reason } });
   assert.equal(stale.code, 409);
   assert.equal((await store.read()).absences['2026-11-17'], undefined);
+});
+
+test('audit records the signed-in author, time, reason, exact changes and one entry per saved revision', async t => {
+  const store = await connectWorkspace();
+  t.after(() => store.close());
+  const api = await testWebsite(t, store);
+  const send = (path, data, method = 'POST') => api(path, { method, data });
+  assert.equal((await api('/api/audit')).code, 401);
+  assert.equal((await api('/api/catalog')).code, 401);
+  assert.equal((await api('/api/auth/status')).body.needsSetup, true);
+  const signed = await send('/api/auth/setup', firstManager);
+  assert.equal(signed.body.user.owner, true);
+  assert.equal((await send('/api/auth/setup', firstManager)).code, 409);
+  const manager = { username: 'shift-manager', name: 'Shift Manager', password: 'example-shift-password' };
+  assert.equal((await send('/api/auth/managers', manager)).code, 201);
+  const generation = await send('/api/rosters/2026-11/generate', { revision: 0, reason: 'Prepare the monthly draft' });
+  assert.equal(generation.code, 200, JSON.stringify(generation.body));
+  const previousCookie = api.cookie();
+  assert.equal((await send('/api/auth/logout')).code, 200);
+  assert.equal((await api('/api/audit', { headers: { Cookie: previousCookie } })).code, 401);
+  assert.equal((await send('/api/auth/login', { ...manager, password: 'wrong-password' })).code, 401);
+  assert.equal((await send('/api/auth/login', manager)).body.user.owner, false);
+  assert.equal((await send('/api/auth/managers', firstManager)).code, 403);
+  const leave = { revision: generation.body.revision, start: '2026-11-17', employeeId: 'e01', kind: 'leave' };
+  assert.equal((await send('/api/availability', leave, 'PUT')).code, 400);
+  assert.equal((await send('/api/availability/preview', leave)).code, 200);
+  assert.equal((await api('/api/audit')).body.entries.length, 1);
+  const applied = await send('/api/availability', {
+    ...leave, actor: { name: 'Wrong actor' }, reason: 'Approved time off',
+  }, 'PUT');
+  assert.equal(applied.code, 200, JSON.stringify(applied.body));
+  const history = (await api('/api/audit')).body;
+  assert.deepEqual(history.entries.map(item => item.actorName), [manager.name, firstManager.name]);
+  assert.equal(history.entries[0].actorUsername, manager.username);
+  assert.equal(history.entries[0].reason, 'Approved time off');
+  assert.ok(Number.isFinite(Date.parse(history.entries[0].at)));
+  assert.equal((await api('/api/audit?action=availability')).body.entries.length, 1);
+  const details = (await api('/api/audit/' + applied.body.revision)).body.detail;
+  assert.deepEqual(details.before, [{ day: leave.start, availability: 'No recorded absence' }]);
+  assert.deepEqual(details.after, [{ day: leave.start, availability: 'Approved leave' }]);
+  assert.equal(details.impact[0].assignments[0].before, 'Juniper & Co · Customer messages, Returns');
+  assert.equal(details.impact[0].gaps.length, 2);
+
+  const noChange = await send('/api/availability', { ...leave, revision: applied.body.revision, reason }, 'PUT');
+  assert.equal(noChange.body.revision, applied.body.revision);
+  assert.equal((await send('/api/availability', { ...leave, reason }, 'PUT')).code, 409);
+  assert.equal((await api('/api/audit')).body.entries.length, 2);
+  const holiday = await send('/api/catalog/holidays', {
+    revision: applied.body.revision, reason: 'An additional client closure', record: { name: 'Client closure', day: '2026-12-11' },
+  });
+  assert.equal(holiday.code, 200, JSON.stringify(holiday.body));
+  const setting = (await api('/api/audit/' + holiday.body.revision)).body;
+  assert.equal(setting.target, 'Holiday · Client closure');
+  assert.deepEqual(setting.detail.after, { day: '2026-12-11', name: 'Client closure' });
+});
+
+test('a failed audit insert rolls back the roster data as well as the revision', async t => {
+  const store = await connectWorkspace();
+  t.after(() => store.close());
+  const before = await store.read();
+  const proposed = structuredClone(before);
+  proposed.absences['2026-11-17'] = { e01: 'leave' };
+  await assert.rejects(store.commit(before.revision, proposed, before, {
+    actor: { id: 'does-not-exist', username: 'missing', name: 'Unknown manager' },
+    action: 'availability', target: 'Priya Sharma', reason, detail: {},
+  }), error => error.code === '23503');
+  assert.deepEqual(await store.read(), before);
+  assert.deepEqual((await store.audit.list({})).entries, []);
+});
+
+test('an existing workspace keeps its catalog and roster when the audit tables are installed', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'smart-roster-upgrade-'));
+  t.after(() => rm(directory, { recursive: true }));
+  const oldDb = new PGlite(directory);
+  try {
+    const schema = await readFile(new URL('../server/schema.sql', import.meta.url), 'utf8');
+    await oldDb.exec(schema.split('CREATE SCHEMA IF NOT EXISTS smart_roster_private')[0]);
+    const sample = JSON.parse(await readFile(new URL('../server/sample.json', import.meta.url), 'utf8'));
+    const { catalog } = seedCatalog(sample);
+    catalog.employees[0].name = 'Existing employee record';
+    await oldDb.query('INSERT INTO smart_roster_workspaces (id, revision, catalog) VALUES ($1, $2, $3)',
+      ['operations', 7, JSON.stringify(catalog)]);
+    await oldDb.exec(`INSERT INTO smart_roster_months (workspace_id, month, status) VALUES ('operations', '2026-11', 'draft');
+      INSERT INTO smart_roster_days (workspace_id, month, day, assignments, pins) VALUES
+      ('operations', '2026-11', '2026-11-17', '[{"employeeId":"e01","optionId":"e01-b01-cs-rt"}]', '{}');`);
+  } finally {
+    await oldDb.close();
+  }
+  const store = await connectWorkspace({ dataDir: directory });
+  try {
+    const state = await store.read();
+    assert.equal(state.revision, 7);
+    assert.equal(state.catalog.employees[0].name, 'Existing employee record');
+    assert.equal(state.rosters['2026-11'].days['2026-11-17'].assignments[0].employeeId, 'e01');
+    assert.equal(await store.accounts.needsSetup(), true);
+    assert.deepEqual((await store.audit.list({})).entries, []);
+  } finally {
+    await store.close();
+  }
 });

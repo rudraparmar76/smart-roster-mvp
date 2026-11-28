@@ -57,6 +57,10 @@ test('setup CRUD enforces relationships and prevents losing eligible work by mis
   await edit('processes', 'create', { brandId: brand.id, name: 'Returns', minimum: 1, weekday_minimum: {} });
   catalog = (await store.read()).catalog;
   const process = catalog.brands.find(item => item.id === brand.id).processes[0];
+  const beforeNoOp = (await store.read()).revision;
+  const noOp = await edit('processes', 'update', { ...process, brandId: brand.id }, process.id);
+  assert.equal(noOp.result.unchanged, true);
+  assert.equal((await store.read()).revision, beforeNoOp);
   await edit('allocations', 'create', { employee_id: employee.id, process_ids: [process.id], regular: true });
   catalog = (await store.read()).catalog;
   const allocation = catalog.allocations.find(item => item.employee_id === employee.id);

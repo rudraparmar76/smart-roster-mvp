@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Roster } from './Roster.jsx';
 import { Setup } from './Setup.jsx';
 import { ImpactPreview } from './ImpactPreview.jsx';
+import { SignInPage, Managers } from './Accounts.jsx';
+import { AuditHistory } from './AuditHistory.jsx';
+import { ChangeReason } from './ChangeReason.jsx';
 import { dateLabel } from './shared.js';
 import './styles.css';
 
@@ -52,7 +55,14 @@ export function Impact({ impact, employees }) {
   </details>;
 }
 
-function App() {
+const pageTitles = {
+  roster: ['Monthly roster', 'Plan the month, check coverage, and adjust when availability changes.'],
+  setup: ['Staffing settings', 'Set who can do the work, when brands operate, and how many people they need.'],
+  history: ['Change history', 'Review who made a saved change, when it happened, and why.'],
+  managers: ['Manager access', 'Create individual accounts so each change has a named author.'],
+};
+
+function Workspace({ user, onLogout, onExpired, sessionBusy, sessionError }) {
   const [month, setMonth] = useState(defaultMonth);
   const [page, setPage] = useState('roster');
   const [day, setDay] = useState('');
@@ -62,6 +72,7 @@ function App() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -75,12 +86,18 @@ function App() {
         }
       }).catch(problem => {
         if (!controller.signal.aborted) {
-          setError(problem.message);
+          if (problem.status === 401) onExpired();
+          else setError(problem.message);
           setLoading(false);
         }
       });
     return () => controller.abort();
-  }, [month, day, refresh]);
+  }, [month, day, refresh, onExpired]);
+
+  function cancelConfirmation() {
+    confirmation?.resolve(false);
+    setConfirmation(null);
+  }
 
   async function save(path, method, fields = {}) {
     if (!workspace || busy || loading) return false;
@@ -97,11 +114,31 @@ function App() {
       setError(result ? 'The change was saved. Reload the workspace to see the latest roster.' : problem.message);
       if (problem.status === 409) {
         setPreview(null);
+        cancelConfirmation();
         setRefresh(value => value + 1);
       }
+      if (problem.status === 401) onExpired();
       return Boolean(result);
     } finally {
       setBusy(false);
+    }
+  }
+
+  function requestSave(path, method, fields = {}) {
+    if (!workspace || busy || loading || confirmation || preview) return Promise.resolve(false);
+    const title = path.endsWith('/generate') ? 'Generate roster'
+      : path.endsWith('/finalize') ? 'Finalize roster'
+        : method === 'DELETE' ? 'Remove this setting' : 'Save staffing settings';
+    return new Promise(resolve => setConfirmation({ title, path, method, fields, resolve, revision: workspace.revision }));
+  }
+
+  async function confirmSave(reason) {
+    const proposed = confirmation;
+    if (!proposed) return;
+    const applied = await save(proposed.path, proposed.method, { ...proposed.fields, reason, revision: proposed.revision });
+    if (applied) {
+      proposed.resolve(true);
+      setConfirmation(null);
     }
   }
 
@@ -116,14 +153,15 @@ function App() {
     } catch (problem) {
       setError(problem.message);
       if (problem.status === 409) setRefresh(value => value + 1);
+      if (problem.status === 401) onExpired();
     } finally {
       setBusy(false);
     }
   }
 
-  async function applyPreview() {
+  async function applyPreview(reason) {
     const proposed = preview;
-    const applied = await save(proposed.path, 'PUT', { ...proposed.fields, revision: proposed.result.revision });
+    const applied = await save(proposed.path, 'PUT', { ...proposed.fields, reason, revision: proposed.result.revision });
     if (applied) setPreview(null);
   }
 
@@ -134,6 +172,9 @@ function App() {
     setNotice(null);
     setError('');
   };
+  const locked = busy || Boolean(preview) || Boolean(confirmation);
+  const pages = [['roster', 'Roster'], ['setup', 'Settings'], ['history', 'History']];
+  if (user.owner) pages.push(['managers', 'Managers']);
 
   return <>
     <a className="skip" href="#main">Skip to workspace</a>
@@ -143,22 +184,24 @@ function App() {
           <span className="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Smart Roster
         </a>
         <nav aria-label="Workspace">
-          <button type="button" disabled={busy || Boolean(preview)} className={`nav-link ${page === 'roster' ? 'nav-current' : ''}`}
-            aria-current={page === 'roster' ? 'page' : undefined} onClick={() => setPage('roster')}>Roster</button>
-          <button type="button" disabled={busy || Boolean(preview)} className={`nav-link ${page === 'setup' ? 'nav-current' : ''}`}
-            aria-current={page === 'setup' ? 'page' : undefined} onClick={() => setPage('setup')}>Settings</button>
+          {pages.map(([key, label]) => <button type="button" key={key} disabled={locked}
+            className={`nav-link ${page === key ? 'nav-current' : ''}`} aria-current={page === key ? 'page' : undefined}
+            onClick={() => { setPage(key); setNotice(null); setError(''); }}>{label}</button>)}
           {page === 'roster' && <a href="#quick-guide">Quick guide</a>}
         </nav>
-        <span className="sample-label"><span aria-hidden="true"></span> Sample workspace</span>
+        <div className="session-controls">
+          <span>{user.name}</span>
+          <button type="button" className="nav-link" disabled={sessionBusy || locked} onClick={onLogout}>Sign out</button>
+        </div>
       </div>
     </header>
     <main id="main" className="shell">
       <header className="page-title">
-        <h1>{page === 'roster' ? 'Monthly roster' : 'Staffing settings'}</h1>
-        <p>{page === 'roster' ? 'Plan the month, check coverage, and adjust when availability changes.'
-          : 'Set who can do the work, when brands operate, and how many people they need.'}</p>
+        <h1>{pageTitles[page][0]}</h1>
+        <p>{pageTitles[page][1]}</p>
       </header>
       <div className="notices" aria-live="polite">
+        {sessionError && <p className="notice error" role="alert">{sessionError}</p>}
         {error && <p className="notice error" role="alert">{error} <button type="button" className="text-button"
           onClick={() => { setError(''); setRefresh(value => value + 1); }}>Reload workspace</button></p>}
         {notice && <p className="notice success" role="status">{notice.message}</p>}
@@ -167,11 +210,68 @@ function App() {
       </div>
       {preview && workspace && <ImpactPreview preview={preview} catalog={workspace.catalog} pending={busy}
         onApply={applyPreview} onCancel={() => setPreview(null)} />}
-      {workspace && (page === 'roster' ? <Roster data={workspace} pending={busy || loading || Boolean(preview) || workspace.roster.month !== month}
-        onMonth={changeMonth} onDay={setDay} onSave={save} onPreview={simulate} />
-        : <Setup catalog={workspace.catalog} pending={busy || loading} onSave={save} />)}
+      {confirmation && <ChangeReason message={confirmation.title} pending={busy}
+        onConfirm={confirmSave} onCancel={cancelConfirmation} />}
+      {workspace && page === 'roster' && <Roster data={workspace} pending={locked || loading || workspace.roster.month !== month}
+        onMonth={changeMonth} onDay={setDay} onSave={requestSave} onPreview={simulate} />}
+      {workspace && page === 'setup' && <Setup catalog={workspace.catalog} pending={locked || loading} onSave={requestSave} />}
+      {page === 'history' && <AuditHistory request={api} onExpired={onExpired} />}
+      {page === 'managers' && user.owner && <Managers request={api} onExpired={onExpired} />}
     </main>
   </>;
+}
+
+function App() {
+  const [session, setSession] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api('/api/auth/status', { signal: controller.signal }).then(result => {
+      if (!controller.signal.aborted) setSession(result);
+    }).catch(problem => {
+      if (!controller.signal.aborted) setError(problem.message);
+    });
+    return () => controller.abort();
+  }, [refresh]);
+
+  const expire = useCallback(() => {
+    setSession(null);
+    setError('Your session expired. Sign in again to continue.');
+    setRefresh(value => value + 1);
+  }, []);
+
+  async function signIn(fields) {
+    setBusy(true);
+    setError('');
+    try {
+      setSession(await api(session.needsSetup ? '/api/auth/setup' : '/api/auth/login', { method: 'POST', data: fields }));
+    } catch (problem) {
+      setError(problem.message);
+      if (problem.status === 409) setRefresh(value => value + 1);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    setBusy(true);
+    setError('');
+    try {
+      setSession(await api('/api/auth/logout', { method: 'POST' }));
+    } catch (problem) {
+      setError(problem.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (session?.user) return <Workspace user={session.user} onLogout={signOut} onExpired={expire} sessionBusy={busy} sessionError={error} />;
+  if (!session && !error) return <main className="shell account-page"><p role="status">Opening Smart Roster…</p></main>;
+  return <SignInPage key={String(session?.needsSetup)} needsSetup={session?.needsSetup} error={error} pending={busy}
+    onSubmit={signIn} onRetry={!session ? () => { setError(''); setRefresh(value => value + 1); } : undefined} />;
 }
 
 createRoot(document.getElementById('root')).render(<App />);

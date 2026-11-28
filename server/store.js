@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { PGlite } from '@electric-sql/pglite';
 import { RosterError, seedCatalog } from './calendar.js';
+import { accountStore } from './accounts.js';
+import { auditStore, writeAudit } from './audit.js';
 
 const seed = JSON.parse(await readFile(new URL('./sample.json', import.meta.url)));
 const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -115,15 +117,18 @@ export async function connectWorkspace({ connectionString, dataDir = 'memory://'
       }
     });
     return {
+      accounts: accountStore(db, workspaceId),
+      audit: auditStore(db),
       async read() {
         return (await db.query(readWorkspace, [workspaceId])).rows[0];
       },
-      async commit(expected, proposed, before) {
+      async commit(expected, proposed, before, audit) {
         await db.transaction(async tx => {
           const updated = await tx.query(`UPDATE smart_roster_workspaces SET revision = revision + 1
             WHERE id = $1 AND revision = $2 RETURNING revision`, [workspaceId, expected]);
           if (!updated.rows.length) throw staleRoster();
           await writeChanges(tx, before, proposed);
+          if (audit) await writeAudit(tx, updated.rows[0].revision, audit);
         });
       },
       ping: () => db.query('SELECT 1'),

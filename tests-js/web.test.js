@@ -6,9 +6,18 @@ import { createServer } from 'vite';
 import { generateRoster, summarizeMonth } from '../server/rosters.js';
 import { connectWorkspace } from '../server/store.js';
 
-test('the React workspace renders a first visit and the five roster views', async t => {
-  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' });
+async function renderServer(t) {
+  const vite = await createServer({
+    server: { middlewareMode: true, ws: false },
+    optimizeDeps: { noDiscovery: true },
+    appType: 'custom',
+  });
   t.after(() => vite.close());
+  return vite;
+}
+
+test('the React workspace renders a first visit and the five roster views', async t => {
+  const vite = await renderServer(t);
   const { Roster } = await vite.ssrLoadModule('/client/Roster.jsx');
   const store = await connectWorkspace();
   t.after(() => store.close());
@@ -29,8 +38,7 @@ test('the React workspace renders a first visit and the five roster views', asyn
 });
 
 test('React setup shows each editable catalog section', async t => {
-  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' });
-  t.after(() => vite.close());
+  const vite = await renderServer(t);
   const { Setup } = await vite.ssrLoadModule('/client/Setup.jsx');
   const store = await connectWorkspace();
   t.after(() => store.close());
@@ -43,8 +51,7 @@ test('React setup shows each editable catalog section', async t => {
 });
 
 test('the what-if panel shows unsaved impacts and distinct apply and cancel actions', async t => {
-  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' });
-  t.after(() => vite.close());
+  const vite = await renderServer(t);
   const { ImpactPreview } = await vite.ssrLoadModule('/client/ImpactPreview.jsx');
   const store = await connectWorkspace();
   t.after(() => store.close());
@@ -55,7 +62,22 @@ test('the what-if panel shows unsaved impacts and distinct apply and cancel acti
         gaps: [{ process: 'b01-rt', brandName: 'Juniper & Co', processName: 'Returns', before: 0, after: 1 }] }],
     } },
   }));
-  for (const text of ['Unsaved preview', 'Priya Sharma', 'Returns', '0 missing before, 1 after', 'Apply change', 'Cancel preview']) {
+  for (const text of ['Unsaved preview', 'Priya Sharma', 'Returns', '0 missing before, 1 after', 'Reason for change', 'Apply change', 'Cancel preview']) {
     assert.ok(html.includes(text), text);
   }
+});
+
+test('the first-run account, sign-in and history screens render the expected controls', async t => {
+  const vite = await renderServer(t);
+  const { SignInPage } = await vite.ssrLoadModule('/client/Accounts.jsx');
+  const { AuditHistory } = await vite.ssrLoadModule('/client/AuditHistory.jsx');
+  const setup = renderToStaticMarkup(React.createElement(SignInPage, { needsSetup: true }));
+  const login = renderToStaticMarkup(React.createElement(SignInPage, { needsSetup: false }));
+  const history = renderToStaticMarkup(React.createElement(AuditHistory));
+  assert.match(setup, /Create the first manager account/);
+  assert.match(setup, /Display name/);
+  assert.match(login, /Sign in to Smart Roster/);
+  assert.match(login, /type="password"/);
+  assert.match(history, /Change type/);
+  assert.match(history, /Assignment changed/);
 });

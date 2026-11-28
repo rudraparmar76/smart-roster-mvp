@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { absenceLabels, catalogLookups, dateLabel } from './shared.js';
+import { ReasonField } from './ChangeReason.jsx';
 
 export function ImpactPreview({ preview, catalog, pending, onApply, onCancel }) {
   const heading = useRef(null);
@@ -42,9 +43,17 @@ export function ImpactPreview({ preview, catalog, pending, onApply, onCancel }) 
       }</p>}
       {!item.gaps.length && !item.assignments.length && !item.droppedPins.length && <p>Coverage and assignments are the same.</p>}
     </details>)}
-    <div className="editor-actions">
-      <button type="button" className="secondary" disabled={pending} onClick={onCancel}>Cancel preview</button>
-      {!result.unchanged && <button type="button" disabled={pending} onClick={onApply}>Apply change</button>}
-    </div>
+    <form onSubmit={event => {
+      event.preventDefault();
+      if (!result.unchanged) onApply(new FormData(event.currentTarget).get('reason').trim());
+    }}>
+      <fieldset className="change-fields" disabled={pending}>
+        {!result.unchanged && <ReasonField />}
+        <div className="editor-actions">
+          <button type="button" className="secondary" onClick={onCancel}>Cancel preview</button>
+          {!result.unchanged && <button type="submit">Apply change</button>}
+        </div>
+      </fieldset>
+    </form>
   </section>;
 }

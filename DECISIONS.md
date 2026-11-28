@@ -129,3 +129,17 @@ Decisions 001–010 describe the original local MVP. Decisions 011 onward descri
 - **Why and alternatives.** Generating a separate saved draft for every proposal would add records the manager never approved. Reusing the same solver and checks gives the preview the same scheduling rules as Apply.
 - **Effect and trade-off.** Preview and Cancel leave the database untouched. Apply rejects a preview if the workspace changed after it was calculated. A date without a draft can receive a future availability record, with coverage checked at generation time.
 - **Verification.** Tests compare database contents before and after previews, check invalid and stale proposals, and render the Apply and Cancel controls.
+
+## 019. Identify saved changes through manager accounts
+
+- **Choice.** Let the first manager become the workspace owner. Give the owner a screen to create named manager accounts, and use database-backed sessions to identify the current manager.
+- **Why and alternatives.** A typed author name cannot prove who made a save. App-managed accounts work with the existing PostgreSQL connection and do not require setting up a separate identity provider.
+- **Effect and trade-off.** Managers sign in before accessing the workspace. The existing catalog and drafts stay in the same database. Account and session storage lives in a private schema.
+- **Verification.** Tests cover owner setup, manager permissions, password checks, session revocation, and opening an existing roster after the schema upgrade.
+
+## 020. Append audit history in the roster transaction
+
+- **Choice.** Capture the authenticated manager, database timestamp, required reason, before-and-after details, and scheduling impact for saved roster, availability, and settings changes. Write one record in the same transaction as the new workspace revision.
+- **Why and alternatives.** Writing history after the roster could leave an unexplained change if the second write failed. A server-side record ties the change to the manager who applied it.
+- **Effect and trade-off.** History can be filtered by action and opened per entry. It starts with new saved changes. No-op saves, previews, failed writes, and canceled proposals have no audit entry.
+- **Verification.** Tests compare database state and history for previews, stale writes, and denied saves. A deliberately failed audit insert rolls back its associated roster edit.
