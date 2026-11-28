@@ -71,3 +71,10 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** A single large PR would make behavior and tests harder to audit. This sequence follows the dependencies and gives the owner a working default branch at handoff.
 - **Effect and trade-off.** Each feature includes its own evidence and decision-log changes. The private repository keeps the application source within the owner's access settings.
 - **Verification.** Confirm repository visibility, merged PR status, and the final default branch tree.
+
+## 011. Port the verified scheduling model to the MERN stack
+
+- **Choice.** Run an exact mixed-integer model in Node through HiGHS WebAssembly. Keep the previously agreed daily capacity, grouped work, calendar precedence, and preference priorities.
+- **Why and alternatives.** The original CP-SAT wrapper runs in Python. A first-fit JavaScript rewrite can miss feasible coverage. WebAssembly runs the solver inside the Node backend without a second service.
+- **Effect and trade-off.** The browser app can ship through a Node toolchain. Equivalent assignments may use different employees when every scheduling priority ties.
+- **Verification.** The Node tests compare all 840 sample coverage checks, both leave scenarios, hard constraint errors, and a small exhaustive oracle.
