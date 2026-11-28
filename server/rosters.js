@@ -2,17 +2,19 @@ import { RosterError, dateValue, indexCatalog, monthDays } from './calendar.js';
 import { solveDay, validPin } from './scheduler.js';
 import { reportSummary, validateDay } from './validate.js';
 import { staleRoster } from './store.js';
+import { describeAudit } from './audit.js';
 
 export const demoMonth = '2026-11';
 export const demoDay = '2026-11-17';
 
-export async function updateWorkspace(store, revision, change) {
+export async function updateWorkspace(store, revision, change, audit) {
   const workspace = await store.read();
   if (workspace.revision !== revision) throw staleRoster();
   const before = structuredClone(workspace);
   const result = await change(workspace);
   if (!result.unchanged) {
-    await store.commit(revision, workspace, before);
+    const entry = audit ? describeAudit(audit, before, workspace, result) : undefined;
+    await store.commit(revision, workspace, before, entry);
     workspace.revision += 1;
   }
   return { workspace, result };

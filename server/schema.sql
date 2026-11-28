@@ -28,3 +28,34 @@ CREATE TABLE IF NOT EXISTS smart_roster_days (
   FOREIGN KEY (workspace_id, month) REFERENCES smart_roster_months(workspace_id, month)
 );
 CREATE INDEX IF NOT EXISTS smart_roster_days_month ON smart_roster_days(workspace_id, month);
+
+CREATE SCHEMA IF NOT EXISTS smart_roster_private;
+REVOKE ALL ON SCHEMA smart_roster_private FROM PUBLIC;
+
+CREATE TABLE IF NOT EXISTS smart_roster_private.managers (
+  id text PRIMARY KEY,
+  username text NOT NULL UNIQUE,
+  name text NOT NULL,
+  password_hash text NOT NULL,
+  owner boolean NOT NULL DEFAULT false
+);
+
+CREATE TABLE IF NOT EXISTS smart_roster_private.sessions (
+  token_hash text PRIMARY KEY,
+  manager_id text NOT NULL REFERENCES smart_roster_private.managers(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS smart_roster_sessions_expiration ON smart_roster_private.sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS smart_roster_private.audit_entries (
+  revision integer PRIMARY KEY CHECK (revision > 0),
+  actor_id text NOT NULL REFERENCES smart_roster_private.managers(id),
+  actor_name text NOT NULL,
+  actor_username text NOT NULL,
+  action text NOT NULL,
+  target text NOT NULL,
+  reason text NOT NULL CHECK (char_length(reason) BETWEEN 3 AND 300),
+  detail jsonb NOT NULL,
+  occurred_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS smart_roster_audit_action ON smart_roster_private.audit_entries(action, revision DESC);

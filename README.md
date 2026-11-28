@@ -15,11 +15,17 @@ Open **http://127.0.0.1:4173** in your browser. Leave the command window open wh
 
 To connect to a PostgreSQL server, copy `.env.example` to `.env` and set `DATABASE_URL` for a database dedicated to Smart Roster. The app creates its tables there. The earlier Windows MVP and its SQLite database use their own storage. The new website starts with the seeded PostgreSQL workspace.
 
+## Manager access and history
+
+On the first visit, create the workspace owner's manager account. The owner can add more people from **Managers**. Each manager signs in with their own username and password. An existing roster stays in the same database when the sign-in and history tables are added.
+
+Use **History** to filter saved changes and open their details. Each entry shows the manager, time, reason, and what changed. History begins with changes saved after this update. A preview, cancellation, or rejected save leaves history untouched.
+
 ## Try the sample
 
-1. Click **Generate roster** with **November 2026** selected. The sample should show 840 of 840 coverage checks passed.
+1. Sign in, then click **Generate roster** with **November 2026** selected. Enter a short reason and confirm. The sample should show 840 of 840 coverage checks passed.
 2. Choose **November 17**, select **Brand**, and choose **Juniper & Co**. Priya Sharma covers Customer messages and Returns.
-3. Under **Record availability**, choose Priya, enter November 17, and select **Approved leave**. Click **Preview impact** to see the two work areas that would need a replacement. Apply or cancel the proposal. If you apply it, preview and apply **Clear recorded absence** to restore coverage.
+3. Under **Record availability**, choose Priya, enter November 17, and select **Approved leave**. Click **Preview impact** to see the two work areas that would need a replacement. Enter a reason to apply, or cancel the proposal. If you apply it, preview and apply **Clear recorded absence** to restore coverage. Open **History** to see both saved changes.
 4. Use **Edit a daily assignment** and **Preview impact** to see the effect of a manual choice. The manager can finalize the roster once staffing and assignment errors are cleared.
 5. In **Settings**, edit the employees, pods and leads, brands, work areas, eligibility, or holidays. A work area can inherit its brand calendar or use its own. Enter a staffing minimum for a weekday or an exact date. Saving a rule rechecks affected roster dates.
 
@@ -44,7 +50,7 @@ To connect to a PostgreSQL server, copy `.env.example` to `.env` and set `DATABA
 5. **Conflicting needs.** Hard capacity and availability rules apply to every draft. A valid partial draft can be saved for review, and unresolved shortages block finalization.
 6. **Manager control.** The manager controls setup, time-off records, manual assignments, and finalization. Automatic changes are limited to dates affected by the edit.
 7. **Larger teams.** Measure solve time and data access at larger sizes. Independent dates, or groups of work without shared employees, are natural units to solve separately.
-8. **Another week.** Add the pre-save impact simulator and audit history so a manager can compare a proposal with the saved roster and trace applied decisions.
+8. **Another week.** Add backup recommendations to the simulator and validate whether a replacement would create another shortage.
 
 The daily model treats work as one assignment per person per date. Approved compatible tasks can share that assignment within one brand. [Decision log](DECISIONS.md)
 

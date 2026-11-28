@@ -1,5 +1,7 @@
 import express from 'express';
 import { z } from 'zod';
+import { registerAccounts } from './accounts.js';
+import { auditActions } from './audit.js';
 import { RosterError, id, readInput } from './calendar.js';
 import { editCatalog } from './catalog.js';
 import {
@@ -17,6 +19,9 @@ const assignmentInput = z.object({
 }).refine(input => input.mode !== 'assign' || input.optionId, 'Choose an eligible assignment.');
 const revisionInput = z.object({ revision });
 const catalogInput = z.object({ revision, record: z.record(z.string(), z.unknown()).optional() });
+const reasonInput = z.object({ reason: z.string().trim().min(3, 'Enter a reason for this change.').max(300) });
+const historyRevision = z.coerce.number().int().min(1).max(2147483647);
+const historyInput = z.object({ action: z.enum(auditActions).optional(), before: historyRevision.optional() });
 
 export function createApp(store) {
   const app = express();
@@ -25,6 +30,9 @@ export function createApp(store) {
   app.use('/api', express.json({ limit: '128kb' }));
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
+    if (!['localhost', '127.0.0.1'].includes(req.hostname)) {
+      return next(new RosterError('Open Smart Roster using its local address.', 403));
+    }
     const requestOrigin = req.get('Origin');
     if (req.method !== 'GET' && requestOrigin
         && requestOrigin !== `${req.protocol}://${req.get('Host')}`) {
@@ -37,6 +45,22 @@ export function createApp(store) {
     await store.ping();
     res.json({ ready: true });
   });
+  registerAccounts(app, store.accounts);
+
+  async function save(req, res, input, change, action, subject) {
+    const { reason } = readInput(reasonInput, req.body);
+    const updated = await updateWorkspace(store, input.revision, change, { actor: req.manager, reason, action, subject });
+    res.json({ ...updated.result, revision: updated.workspace.revision });
+  }
+
+  app.get('/api/audit', async (req, res) => {
+    res.json(await store.audit.list(readInput(historyInput, req.query)));
+  });
+  app.get('/api/audit/:revision', async (req, res) => {
+    const entry = await store.audit.get(readInput(historyRevision, req.params.revision));
+    if (!entry) throw new RosterError('That history entry could not be found.', 404);
+    res.json(entry);
+  });
   app.get('/api/catalog', async (_req, res) => {
     const workspace = await store.read();
     res.json({ revision: workspace.revision, catalog: workspace.catalog });
@@ -44,10 +68,9 @@ export function createApp(store) {
   function updateCatalog(mode) {
     return async (req, res) => {
       const input = readInput(catalogInput, req.body);
-      const updated = await updateWorkspace(store, input.revision, ws => editCatalog(ws, {
-        mode, group: req.params.group, key: req.params.key, record: input.record,
-      }));
-      res.json({ ...updated.result, revision: updated.workspace.revision });
+      const { group, key } = req.params;
+      await save(req, res, input, ws => editCatalog(ws, { mode, group, key, record: input.record }),
+        'settings', { mode, group, key, day: group === 'holidays' ? input.record?.day : undefined });
     };
   }
   app.post('/api/catalog/:group', updateCatalog('create'));
@@ -59,13 +82,13 @@ export function createApp(store) {
 
   app.post('/api/rosters/:month/generate', async (req, res) => {
     const input = readInput(revisionInput, req.body);
-    const updated = await updateWorkspace(store, input.revision, ws => generateRoster(ws, req.params.month));
-    res.json({ ...updated.result, revision: updated.workspace.revision });
+    const { month } = req.params;
+    await save(req, res, input, ws => generateRoster(ws, month), 'generate', { month });
   });
   app.post('/api/rosters/:month/finalize', async (req, res) => {
     const input = readInput(revisionInput, req.body);
-    const updated = await updateWorkspace(store, input.revision, ws => finalizeRoster(ws, req.params.month));
-    res.json({ ...updated.result, revision: updated.workspace.revision });
+    const { month } = req.params;
+    await save(req, res, input, ws => finalizeRoster(ws, month), 'finalize', { month });
   });
   app.post('/api/availability/preview', async (req, res) => {
     const input = readInput(changeInput, req.body);
@@ -77,13 +100,12 @@ export function createApp(store) {
   });
   app.put('/api/availability', async (req, res) => {
     const input = readInput(changeInput, req.body);
-    const updated = await updateWorkspace(store, input.revision, ws => changeAvailability(ws, input));
-    res.json({ ...updated.result, revision: updated.workspace.revision });
+    await save(req, res, input, ws => changeAvailability(ws, input), 'availability', input);
   });
   app.put('/api/rosters/:month/assignment', async (req, res) => {
     const input = readInput(assignmentInput, req.body);
-    const updated = await updateWorkspace(store, input.revision, ws => editAssignment(ws, req.params.month, input));
-    res.json({ ...updated.result, revision: updated.workspace.revision });
+    const { month } = req.params;
+    await save(req, res, input, ws => editAssignment(ws, month, input), 'assignment', { ...input, month });
   });
   app.use('/api', (_req, _res, next) => next(new RosterError('This roster action could not be found.', 404)));
   app.use((error, _req, res, _next) => {
