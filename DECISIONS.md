@@ -2,6 +2,8 @@
 
 Each entry records the choice, alternatives, why it matters, and how we checked it.
 
+Decisions 001–010 describe the original local MVP. Decisions 011 onward describe the React, Node, and PostgreSQL website.
+
 ## 001. Ship a browser-first scheduling milestone
 
 - **Choice.** Start with sample rules, monthly generation, coverage review, and a date-specific availability change. Run the website locally for this milestone.
@@ -72,7 +74,7 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Effect and trade-off.** Each feature includes its own evidence and decision-log changes. The private repository keeps the application source within the owner's access settings.
 - **Verification.** Confirm repository visibility, merged PR status, and the final default branch tree.
 
-## 011. Port the verified scheduling model to the MERN stack
+## 011. Port the verified scheduling model to Node
 
 - **Choice.** Run an exact mixed-integer model in Node through HiGHS WebAssembly. Keep the previously agreed daily capacity, grouped work, calendar precedence, and preference priorities.
 - **Why and alternatives.** The original CP-SAT wrapper runs in Python. A first-fit JavaScript rewrite can miss feasible coverage. WebAssembly runs the solver inside the Node backend without a second service.
@@ -113,3 +115,10 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** Editing JSON is hard to validate and explain to a first-time user. Forms make the same inputs discoverable and preserve validation messages from the server.
 - **Effect and trade-off.** The manager can complete setup and revise operating rules from the website. Groups of compatible work areas can be edited together, and linked records must be updated before deletion.
 - **Verification.** Setup render tests check available sections. Integration tests exercise saves, reference errors, and the resulting roster changes.
+
+## 017. Start the active project as a browser website
+
+- **Choice.** Make the active checkout a Node project that starts with npm. Preserve the earlier Windows MVP in repository history.
+- **Why and alternatives.** The user chose a website as the starting point. A separate launcher adds a platform constraint and duplicates startup and packaging work.
+- **Effect and trade-off.** The same source starts the website on supported Node platforms. Local launch uses a fresh PostgreSQL sample database. Older SQLite drafts remain usable with their earlier release.
+- **Verification.** Compile and serve the website locally, run the required-feature tests, and verify setup from the active README. Hosting and submission are outside this milestone.
