@@ -20,6 +20,7 @@ test('specific-date rules and holidays recheck only affected dates and preserve 
     group: 'processes', key: process.id, mode: 'update', record: { ...process, brandId: 'b01', date_minimum: { [tuesday]: 2 } },
   }));
   assert.deepEqual(changed.result.impact.map(row => row.day), [tuesday]);
+  assert.deepEqual(changed.result.impact[0].requirements.map(row => [row.before, row.after]), [[1, 2]]);
   const after = await store.read();
   assert.deepEqual(after.rosters[month].days[monday], before.rosters[month].days[monday]);
   assert.equal(after.rosters[month].status, 'draft');

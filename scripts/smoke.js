@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { startWebsite } from '../server/index.js';
+
+const site = await startWebsite({ port: 0, dataDir: 'memory://' });
+try {
+  async function get(path, options) {
+    const response = await fetch(site.url + path, options);
+    assert.equal(response.status, 200, path);
+    return response;
+  }
+  async function update(path, method, payload) {
+    return (await get(path, {
+      method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    })).json();
+  }
+
+  const html = await (await get('/')).text();
+  const script = html.match(/src="([^"]+\.js)"/)?.[1];
+  const style = html.match(/href="([^"]+\.css)"/)?.[1];
+  assert.ok(script && style, 'Build the website first with npm run build.');
+  const [js, css] = await Promise.all([get(script).then(res => res.text()), get(style).then(res => res.text())]);
+  assert.match(js, /Staffing settings/);
+  assert.match(css, /\.setup-grid/);
+  assert.deepEqual(await (await get('/api/health')).json(), { ready: true });
+  const path = '/api/rosters/2026-11';
+  const base = await (await get(path)).json();
+  const generated = await update(path + '/generate', 'POST', { revision: base.revision });
+  const roster = await (await get(path)).json();
+  assert.deepEqual([roster.summary.required, roster.summary.gaps], [840, 0]);
+  const record = { start: '2026-11-17', employeeId: 'e01', kind: 'leave' };
+  const saved = await update('/api/availability', 'PUT', { revision: generated.revision, ...record });
+  assert.equal(saved.impact[0].gaps.length, 2);
+  const cleared = await update('/api/availability', 'PUT', { revision: saved.revision, ...record, kind: null });
+  assert.equal(cleared.impact[0].gaps.length, 2);
+  const holiday = await update('/api/catalog/holidays', 'POST', {
+    revision: cleared.revision, record: { name: 'Smoke test holiday', day: '2026-11-17' },
+  });
+  assert.deepEqual(holiday.impact.map(item => item.day), ['2026-11-17']);
+  const finalized = await update(path + '/finalize', 'POST', { revision: holiday.revision });
+  assert.match(finalized.message, /finalized/);
+  assert.equal((await (await get(path)).json()).status, 'published');
+  console.log('Compiled website and PostgreSQL HTTP flow passed. 840/840 baseline, two leave gaps, one-date settings recheck, and finalization.');
+} finally {
+  await site.close();
+}
