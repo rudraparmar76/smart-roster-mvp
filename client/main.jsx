@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Roster } from './Roster.jsx';
+import { Setup } from './Setup.jsx';
 import { dateLabel } from './shared.js';
 import './styles.css';
 
@@ -30,14 +31,18 @@ async function readWorkspace(month, day, signal) {
 export function Impact({ impact, employees }) {
   if (!impact?.length) return null;
   const names = new Map(employees.map(person => [person.id, person.name]));
-  const anyChanges = impact.some(entry => entry.gaps.length || entry.changedAssignments || entry.droppedPins.length);
+  const hasChanges = entry => entry.gaps.length || entry.requirements.length || entry.changedAssignments || entry.droppedPins.length;
+  const anyChanges = impact.some(hasChanges);
   return <details className="panel impact" open={impact.some(entry => entry.gaps.length > 0)}>
     <summary>Schedule impact · {impact.length} {impact.length === 1 ? 'date' : 'dates'} checked</summary>
-    {anyChanges ? <ul>{impact.filter(entry => entry.gaps.length || entry.changedAssignments || entry.droppedPins.length)
+    {anyChanges ? <ul>{impact.filter(hasChanges)
       .map(entry => <li key={entry.day}><strong>{dateLabel(entry.day)}</strong>
         {entry.changedAssignments > 0 && <span> · {entry.changedAssignments} assignments changed</span>}
         {entry.gaps.length > 0 && <ul>{entry.gaps.map(item => <li key={item.process}>
           {item.brandName} · {item.processName} · {item.before} missing before, {item.after} now
+        </li>)}</ul>}
+        {entry.requirements.length > 0 && <ul>{entry.requirements.map(item => <li key={item.process}>
+          {item.brandName} · {item.processName} · {item.before} needed before, {item.after} now
         </li>)}</ul>}
         {entry.droppedPins.length > 0 && <span className="row-sub">
           Manual assignments removed because they became ineligible: {entry.droppedPins.map(id => names.get(id) ?? id).join(', ')}
@@ -48,6 +53,7 @@ export function Impact({ impact, employees }) {
 
 function App() {
   const [month, setMonth] = useState(defaultMonth);
+  const [page, setPage] = useState('roster');
   const [day, setDay] = useState('');
   const [workspace, setWorkspace] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -109,14 +115,21 @@ function App() {
         <a className="wordmark" href="/" aria-label="Smart Roster home">
           <span className="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Smart Roster
         </a>
-        <nav aria-label="Workspace"><a className="nav-current" href="#main">Roster</a><a href="#quick-guide">Quick guide</a></nav>
+        <nav aria-label="Workspace">
+          <button type="button" className={`nav-link ${page === 'roster' ? 'nav-current' : ''}`}
+            aria-current={page === 'roster' ? 'page' : undefined} onClick={() => setPage('roster')}>Roster</button>
+          <button type="button" className={`nav-link ${page === 'setup' ? 'nav-current' : ''}`}
+            aria-current={page === 'setup' ? 'page' : undefined} onClick={() => setPage('setup')}>Settings</button>
+          {page === 'roster' && <a href="#quick-guide">Quick guide</a>}
+        </nav>
         <span className="sample-label"><span aria-hidden="true"></span> Sample workspace</span>
       </div>
     </header>
     <main id="main" className="shell">
       <header className="page-title">
-        <h1>Monthly roster</h1>
-        <p>Plan the month, check coverage, and adjust when availability changes.</p>
+        <h1>{page === 'roster' ? 'Monthly roster' : 'Staffing settings'}</h1>
+        <p>{page === 'roster' ? 'Plan the month, check coverage, and adjust when availability changes.'
+          : 'Set who can do the work, when brands operate, and how many people they need.'}</p>
       </header>
       <div className="notices" aria-live="polite">
         {error && <p className="notice error" role="alert">{error} <button type="button" className="text-button"
@@ -125,8 +138,9 @@ function App() {
         {notice?.impact && workspace && <Impact impact={notice.impact} employees={workspace.catalog.employees} />}
         {loading && !workspace && <p className="notice">Loading the roster workspace…</p>}
       </div>
-      {workspace && <Roster data={workspace} pending={busy || loading || workspace.roster.month !== month}
-        onMonth={changeMonth} onDay={setDay} onSave={save} />}
+      {workspace && (page === 'roster' ? <Roster data={workspace} pending={busy || loading || workspace.roster.month !== month}
+        onMonth={changeMonth} onDay={setDay} onSave={save} />
+        : <Setup catalog={workspace.catalog} pending={busy || loading} onSave={save} />)}
     </main>
   </>;
 }

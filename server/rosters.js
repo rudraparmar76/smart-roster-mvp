@@ -66,21 +66,21 @@ export async function replanDay(index, day, absences, pins) {
 export function compareDay(before, after, droppedPins = []) {
   const previous = new Map(before.coverage.map(row => [row.processId, row]));
   const next = new Map(after.coverage.map(row => [row.processId, row]));
-  const gaps = [...new Set([...previous.keys(), ...next.keys()])].flatMap(key => {
+  const changes = field => [...new Set([...previous.keys(), ...next.keys()])].flatMap(key => {
     const old = previous.get(key);
     const current = next.get(key);
-    const missingBefore = old?.missing ?? 0;
-    const missingAfter = current?.missing ?? 0;
-    return missingBefore === missingAfter ? [] : [{
+    const before = old?.[field] ?? 0;
+    const after = current?.[field] ?? 0;
+    return before === after ? [] : [{
       process: key, processName: (current ?? old).processName,
       brandId: (current ?? old).brandId, brandName: (current ?? old).brandName,
-      before: missingBefore, after: missingAfter,
+      before, after,
     }];
   });
   const priorPeople = new Map(before.people.map(person => [person.id, person.work]));
   const changedAssignments = after.people.filter(person =>
     JSON.stringify(person.work) !== JSON.stringify(priorPeople.get(person.id) ?? null)).length;
-  return { day: after.day, gaps, changedAssignments, droppedPins };
+  return { day: after.day, gaps: changes('missing'), requirements: changes('required'), changedAssignments, droppedPins };
 }
 
 function savedDay(planned) {

@@ -27,3 +27,17 @@ test('the React workspace renders a first visit and the five roster views', asyn
   assert.match(html, /840/);
   assert.match(html, /Priya Sharma/);
 });
+
+test('React setup shows each editable catalog section', async t => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom' });
+  t.after(() => vite.close());
+  const { Setup } = await vite.ssrLoadModule('/client/Setup.jsx');
+  const store = await connectWorkspace();
+  t.after(() => store.close());
+  const { catalog } = await store.read();
+  const html = renderToStaticMarkup(React.createElement(Setup, { catalog, pending: false }));
+  for (const label of ['Employees', 'Pods and leads', 'Brands', 'Work areas', 'Work eligibility',
+    'Holidays', 'Add employee', 'Priya Sharma', 'Fixed days off']) {
+    assert.ok(html.includes(label), label);
+  }
+});

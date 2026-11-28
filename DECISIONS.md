@@ -106,3 +106,10 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** Separate tools or pages would make new users relearn the workflow. A shared view selector keeps the same controls while changing whose work is visible.
 - **Effect and trade-off.** Company summary figures stay company-wide. Pod and employee views scope the people list and show associated work areas. Brand and process views show relevant staffing and possible employees.
 - **Verification.** Build the React app and verify its served browser page, API routes, and scope output.
+
+## 016. Expose the full staffing catalog with browser forms
+
+- **Choice.** Give the manager a Settings area for staff, pods and leads, brands, work areas, eligibility, and holidays. Use separate fields for fixed and preferred days off, operating days, and staffing overrides. Show both changed requirements and staffing shortages after a save.
+- **Why and alternatives.** Editing JSON is hard to validate and explain to a first-time user. Forms make the same inputs discoverable and preserve validation messages from the server.
+- **Effect and trade-off.** The manager can complete setup and revise operating rules from the website. Groups of compatible work areas can be edited together, and linked records must be updated before deletion.
+- **Verification.** Setup render tests check available sections. Integration tests exercise saves, reference errors, and the resulting roster changes.

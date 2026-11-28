@@ -91,13 +91,12 @@ function ManualAssignment({ roster, catalog, lookup, pending, onSave }) {
   </details>;
 }
 
-function Coverage({ rows, lookup }) {
-  const [filter, setFilter] = useState('all');
+function Coverage({ rows, lookup, filter, onFilter }) {
   const shown = rows.filter(row => filter === 'all' || (filter === 'gaps' ? row.missing > 0 : row.required === 0));
   return <section className="panel table-panel" id="coverage">
     <div className="section-head section-with-filter">
       <div><h2>Daily coverage</h2><p>See who is assigned and where more people are needed.</p></div>
-      <label>Staffing status<select value={filter} onChange={event => setFilter(event.target.value)}>
+      <label>Staffing status<select value={filter} onChange={event => onFilter(event.target.value)}>
         <option value="all">All statuses</option><option value="gaps">Needs people</option><option value="closed">Closed</option>
       </select></label>
     </div>
@@ -191,6 +190,7 @@ export function Roster({ data, pending, onMonth, onDay, onSave }) {
   const lookup = catalogLookups(catalog);
   const [scope, setScope] = useState('company');
   const [selection, setSelection] = useState('');
+  const [filter, setFilter] = useState('all');
   const current = viewContents(catalog, roster, lookup, scope, selection);
   const firstGap = roster.calendar.find(day => day.summary?.gaps || day.summary?.errors);
   const path = `/api/rosters/${roster.month}`;
@@ -209,7 +209,7 @@ export function Roster({ data, pending, onMonth, onDay, onSave }) {
       <div className="metric panel"><span>Coverage checks passed</span><strong>{roster.summary.required - roster.summary.gaps} <small>/ {roster.summary.required}</small></strong><span>Across all dates and work areas</span></div>
       <div className={`metric panel ${firstGap ? 'has-gap' : ''}`}><span>Staffing gaps</span><strong>{roster.summary.gaps}</strong>
         {firstGap ? <button className="text-button" disabled={pending} onClick={() => {
-          setScope('company'); onDay(firstGap.day);
+          setScope('company'); setFilter('gaps'); onDay(firstGap.day);
         }}>Review first flagged date</button> : <span>All required work is covered</span>}</div>
       <div className="metric panel"><span>Preferred days off overridden</span><strong>{roster.summary.preferences}</strong><span>Scheduled to meet coverage</span></div>
     </section>}
@@ -246,7 +246,7 @@ export function Roster({ data, pending, onMonth, onDay, onSave }) {
           {scope === 'pod' && current.value && <p className="inline-note">Pod lead · {lookup.employees.get(lookup.pods.get(current.value)?.lead_id)?.name ?? 'Unassigned'}</p>}
         </section>
         {roster.report.errors.length > 0 && <div role="alert" className="notice error">{roster.report.errors.join(' ')}</div>}
-        <Coverage rows={current.rows} lookup={lookup} />
+        <Coverage rows={current.rows} lookup={lookup} filter={filter} onFilter={setFilter} />
         <TeamSchedule roster={roster} people={current.employees} lookup={lookup} openMonth={scope === 'employee'}
           scopedWork={['brand', 'process'].includes(scope) ? current.roles : undefined} />
       </div> : <section className="panel empty"><h2>Generate your first roster</h2>

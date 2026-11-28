@@ -178,6 +178,37 @@ summary { cursor: pointer; color: var(--teal-dark); font-weight: 670; }
 .impact ul { margin-block: .45rem .15rem; padding-inline-start: 1.25rem; }
 .impact p { color: var(--muted); margin-top: .4rem; }
 .notice .text-button { margin-inline-start: .5rem; }
+.site-nav .nav-link { min-height: auto; background: none; color: #dce9ed; padding: .45rem .65rem; border: 0; font-weight: 500; }
+.site-nav .nav-link:hover, .site-nav .nav-link.nav-current { background: #284451; color: white; }
+.setup-nav { padding: .82rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.setup-nav button { min-height: 2.35rem; }
+.setup-grid { display: grid; gap: 1rem; align-items: start; margin-top: 1rem; }
+.setup-grid.editing { grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem); }
+.setup-list, .settings-editor { min-width: 0; }
+.setup-list .table-scroll { max-height: 36rem; }
+.settings-search { margin: .2rem 1.2rem .9rem; max-width: 24rem; }
+.settings-editor { padding: 1.1rem; }
+.editor-header { display: flex; align-items: center; justify-content: space-between; gap: .7rem; margin-bottom: .9rem; }
+.editor-form { display: grid; gap: .8rem; }
+.editor-actions, .delete-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.delete-text, .delete-text:hover { color: var(--danger); }
+.delete-confirm { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .85rem; }
+.delete-confirm p { flex-basis: 100%; color: var(--muted); }
+.danger-button { background: var(--danger); }
+.danger-button:hover { background: #77202c; }
+.weekday-field { padding: .6rem .55rem .65rem; border: 1px solid var(--line); border-radius: .55rem; min-width: 0; }
+.weekday-field legend { font-size: .89rem; padding-inline: .27rem; font-weight: 650; }
+.weekday-options { display: flex; flex-wrap: wrap; gap: .25rem .45rem; }
+.check-pill, label.inline-check { display: flex; align-items: center; gap: .35rem; }
+.check-pill input, label.inline-check input { display: inline; width: 1rem; min-height: 1rem; height: 1rem; accent-color: var(--teal); flex: none; }
+.weekday-options .check-pill { font-size: .85rem; min-height: 1.65rem; }
+.settings-detail { border: 1px solid var(--line); border-radius: .5rem; padding: .55rem; }
+.settings-detail summary, .settings-detail .text-button { font-size: .9rem; }
+.weekday-minimum { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .65rem; }
+.date-minimum { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(4.8rem, .5fr); gap: .4rem; margin-top: .6rem; }
+.date-minimum button { justify-self: start; }
+.add-date { margin-top: .55rem; }
+.work-check + .work-check { margin-top: .35rem; }
 
 @media (max-width: 57rem) {
   .shell { width: min(100% - 2rem, 79rem); }
@@ -199,6 +230,8 @@ summary { cursor: pointer; color: var(--teal-dark); font-weight: 670; }
   .metric:last-child { grid-column: 1 / -1; min-height: auto; }
   .workspace { display: flex; flex-direction: column; }
   .workspace > * { width: 100%; }
+  .setup-grid.editing { grid-template-columns: minmax(0, 1fr); }
+  .setup-grid.editing .settings-editor { grid-row: 1; }
   .calendar td { padding: .13rem; }
   .data-table th, .data-table td { padding-inline: .55rem; }
   .empty { min-height: 17rem; padding: 1rem; }
