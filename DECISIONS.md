@@ -78,3 +78,17 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** The original CP-SAT wrapper runs in Python. A first-fit JavaScript rewrite can miss feasible coverage. WebAssembly runs the solver inside the Node backend without a second service.
 - **Effect and trade-off.** The browser app can ship through a Node toolchain. Equivalent assignments may use different employees when every scheduling priority ties.
 - **Verification.** The Node tests compare all 840 sample coverage checks, both leave scenarios, hard constraint errors, and a small exhaustive oracle.
+
+## 012. Store the Node workspace in PostgreSQL
+
+- **Choice.** Use PostgreSQL with dated absence and assignment tables. Keep the related staffing catalog in one validated JSONB row. Let local development use embedded PostgreSQL, or connect directly to a PostgreSQL server from the same app.
+- **Why and alternatives.** The user selected PostgreSQL. Embedded PostgreSQL removes local server setup while running the same SQL. A revision check in one transaction lets the app update the catalog, absence records, and roster dates together.
+- **Effect and trade-off.** Users can save and reopen rosters. Concurrent changes can conflict at workspace level and require refreshing. Reading the catalog as a unit suits this assessment-sized workspace.
+- **Verification.** Service tests exercise PostgreSQL SQL, reopening a database, edit conflicts, and rollback.
+
+## 013. Keep manual edits explicit and validate before finalizing
+
+- **Choice.** Save a manager's manual assignment as a pin for that person and date. Re-optimize the remaining assignments and report the date-specific impact. Require complete valid coverage before finalization.
+- **Why and alternatives.** Blind regeneration can discard a manual choice. An unrestricted editor can record incompatible assignments. A pin preserves a valid choice while leaving the other assignments open for adjustment.
+- **Effect and trade-off.** A pin can produce a staffing gap. If a later change invalidates a pin, the app reports that it was dropped. Changes reopen finalized rosters as drafts.
+- **Verification.** API tests cover manual editing, invalid assignments, availability changes, and finalization.
