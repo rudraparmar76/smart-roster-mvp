@@ -22,3 +22,17 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** A uniform calendar would miss client obligations. Exclusive task-only assignments would make common solo-brand coverage impossible. Unrestricted sharing would overstate coverage.
 - **Effect and trade-off.** One support employee can count once in each open task in an approved group. A group never spans brands. Workload within a group and within-day shift timing remain business assumptions.
 - **Verification.** Input tests check that cross-brand groups are rejected and client holidays and employee holiday offs can differ.
+
+## 004. Optimize coverage before preferences and assignment count
+
+- **Choice.** Use OR-Tools CP-SAT to minimize uncovered headcount, then preferred days off assigned, then number of people scheduled. Hard blocks remove assignment options. Solve dates independently with a fixed search seed and one worker.
+- **Why and alternatives.** First-available scheduling can strand a brand while a feasible reassignment exists. A simple person-to-task matching model misses approved multi-task groups. The objective weights make each priority dominate all lower priorities.
+- **Effect and trade-off.** Genuine shortages can remain in the best available draft. Each missing person at each process has equal priority. Scheduling limits are daily, so weekly workload balancing and preference fairness across the month need a later model.
+- **Verification.** An exhaustive small fixture checks the objective, alongside sample-month, hard-block, and timeout tests.
+
+## 005. Store month generation in one transaction
+
+- **Choice.** Store one record per generated date, even if it has no assignments. All days of a generation request are committed together. Keep any existing absences.
+- **Why and alternatives.** Independent daily saves could leave a half-generated month after a timeout or exception. Deriving generated dates from assignments would hide valid empty dates.
+- **Effect and trade-off.** A failed generation retains the original draft. One SQLite write transaction also serializes concurrent schedule changes; the local MVP suits one operations manager.
+- **Verification.** Tests simulate a failed re-generation, then reopen the database and compare the saved dates and assignments.
