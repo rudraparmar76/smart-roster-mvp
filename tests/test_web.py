@@ -47,3 +47,18 @@ class BrowserRoutesTests(unittest.TestCase):
         self.assertEqual(self.client.post("/generate", data={"month": "2026-11"}).status_code, 400)
         self.assertIn("Choose a valid month", self.post_form("/generate", month="2026-13").text)
         self.assertEqual(self.client.get("/", headers={"Host": "other.example"}).status_code, 400)
+
+    def test_example_records_and_clears_leave_in_the_browser_workflow(self):
+        self.post_form("/generate", month="2026-11")
+        page = self.client.get("/?month=2026-11&date=2026-11-17&employee=e01")
+        self.assertIn('<option value="e01" selected>Priya Sharma</option>', page.text)
+        fields = {"month": "2026-11", "day": "2026-11-17", "employee": "e01"}
+        saved = self.post_form("/availability", kind="leave", **fields)
+        self.assertIn("Saved approved leave for Priya Sharma.", saved.text)
+        self.assertIn("2 staffing gaps remain for this day.", saved.text)
+        self.assertEqual(saved.text.count("Priya Sharma · Approved leave"), 3)
+        self.assertIn("Review first gap", saved.text)
+        cleared = self.post_form("/availability", kind="clear", **fields)
+        self.assertIn("Cleared the recorded absence for Priya Sharma.", cleared.text)
+        self.assertIn("2 resolved.", cleared.text)
+        self.assertNotIn("Review first gap", cleared.text)

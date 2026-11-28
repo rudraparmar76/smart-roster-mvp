@@ -16,6 +16,7 @@
     </a>
     <nav aria-label="Workspace">
       <a class="nav-current" href="#main" aria-current="page">Roster</a>
+      {% if report %}<a href="#availability">Change availability</a>{% endif %}
       <a href="#quick-guide">Quick guide</a>
     </nav>
     <span class="sample-label"><span aria-hidden="true"></span> Sample workspace</span>
@@ -101,11 +102,56 @@
         </table>
         {% if total_gaps or dirty_days %}<p class="calendar-legend"><b aria-hidden="true">!</b> Needs review</p>{% endif %}
       </section>
+      {% if report %}
+      <section class="panel availability" id="availability" aria-labelledby="availability-heading">
+        <h2 id="availability-heading">Change availability</h2>
+        <p>{{ display_date(day) }} · Coverage is checked after you save.</p>
+        <form method="post" action="{{ url_for('update_availability') }}" class="availability-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="month" value="{{ month }}">
+          <input type="hidden" name="day" value="{{ day }}">
+          <label for="employee">Employee
+            <select id="employee" name="employee" required>
+              <option value="">Choose employee</option>
+              {% for person in catalog.employees.values()|sort(attribute='name') %}
+                <option value="{{ person.id }}"{% if employee_id == person.id %} selected{% endif %}>{{ person.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label for="kind">Availability change
+            <select id="kind" name="kind" required>
+              <option value="">Choose change</option>
+              {% for value, label in absence_labels.items() %}
+                <option value="{{ value }}"{% if current_absences.get(employee_id) == value %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+              <option value="clear">Clear recorded absence</option>
+            </select>
+          </label>
+          <button type="submit">Save and check coverage</button>
+        </form>
+        {% if current_absences %}
+          <ul class="recorded">
+            {% for person_id, kind in current_absences.items() %}
+              {% set name = catalog.employees[person_id].name %}
+              <li><span>{{ name }} · {{ absence_labels[kind] }}</span>
+                <a href="{{ url_for('index', month=month, date=day, employee=person_id, _anchor='availability') }}" aria-label="Edit absence for {{ name }}">Edit</a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </section>
+      {% endif %}
       <section class="panel guide" id="quick-guide" aria-labelledby="guide-heading">
         <h2 id="guide-heading">Try an example</h2>
         <ol>
           <li>Generate the November 2026 roster.</li>
           <li>Pick November 17. Find Juniper &amp; Co in coverage to see Priya handling messages and returns.</li>
+          <li>
+            {% if reports and month == '2026-11' %}
+              <a href="{{ url_for('index', month=month, date='2026-11-17', employee='e01', _anchor='availability') }}">Select Priya for this example</a>.
+            {% else %}Select Priya in Change availability.{% endif %}
+            Save approved leave and review the two gaps. Then clear the recorded absence to restore coverage.
+          </li>
         </ol>
       </section>
     </aside>

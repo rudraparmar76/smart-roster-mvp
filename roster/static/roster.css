@@ -97,6 +97,13 @@ a.day.selected, a.day.selected:hover { background: var(--teal); color: white; }
 .guide ol { margin: .6rem 0 0; padding-inline-start: 1.3rem; }
 .guide li { padding-inline-start: .1rem; font-size: .93rem; }
 .guide li + li { margin-top: .42rem; }
+.availability { padding: 1.1rem; }
+.availability > p { margin-top: .3rem; color: var(--muted); font-size: .9rem; }
+.availability-form { display: grid; gap: .65rem; margin-top: .85rem; }
+.availability-form button { margin-top: .2rem; }
+.recorded { list-style: none; border-top: 1px solid var(--line); padding: .75rem 0 0; margin: .85rem 0 0; }
+.recorded li { display: flex; justify-content: space-between; gap: .6rem; font-size: .88rem; }
+.recorded li + li { margin-top: .35rem; }
 
 .empty { display: grid; min-height: 24rem; justify-items: center; align-content: center; text-align: center; padding: 2rem; }
 .empty h2 { font-size: 1.7rem; }
@@ -145,7 +152,7 @@ a.day.selected, a.day.selected:hover { background: var(--teal); color: white; }
 @media (max-width: 57rem) {
   .shell { width: min(100% - 2rem, 79rem); }
   .workspace { grid-template-columns: minmax(13.6rem, 16rem) minmax(0, 1fr); }
-  .calendar-panel, .guide { padding: .85rem; }
+  .calendar-panel, .guide, .availability { padding: .85rem; }
 }
 
 @media (max-width: 43rem) {

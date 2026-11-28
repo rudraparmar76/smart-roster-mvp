@@ -2,14 +2,38 @@
 
 import re
 from calendar import monthrange
+from dataclasses import dataclass
 from datetime import date
 
+from .domain import ABSENCE_LABELS
 from .scheduler import Assignment, SchedulingError, solve_day
 from .store import connection, load_catalog
-from .validation import validate_day
+from .validation import DayReport, validate_day
 
 
 DEMO_MONTH = "2026-11"
+
+
+@dataclass(frozen=True)
+class AvailabilityChange:
+    employee_name: str
+    previous_kind: str | None
+    before: DayReport
+    after: DayReport
+
+    @property
+    def new_gaps(self):
+        return sum(
+            row.missing > 0 and self.before.coverage[key].missing == 0
+            for key, row in self.after.coverage.items()
+        )
+
+    @property
+    def resolved_gaps(self):
+        return sum(
+            row.missing > 0 and self.after.coverage[key].missing == 0
+            for key, row in self.before.coverage.items()
+        )
 
 
 def month_dates(month: str) -> tuple[date, ...]:
@@ -66,3 +90,40 @@ def generate_month(db_path, month: str):
         for day in dates:
             assignments, _ = plan_day(catalog, day, absences.get(day, {}))
             write_day(db, day, assignments)
+
+
+def change_availability(db_path, month: str, day: date, employee_id: str, kind: str | None):
+    if day not in month_dates(month):
+        raise ValueError("Choose a date in the roster month.")
+    if kind is not None and kind not in ABSENCE_LABELS:
+        raise ValueError("Choose a valid availability change.")
+
+    with connection(db_path, write=True) as db:
+        catalog = load_catalog(db)
+        employee = catalog.employees.get(employee_id)
+        if not employee:
+            raise ValueError("Choose an employee.")
+        roster = read_roster(db, day, day)
+        if day not in roster:
+            raise ValueError("Generate this month’s roster before recording a change.")
+
+        absences = read_absences(db, day, day).get(day, {})
+        previous = absences.get(employee_id)
+        before = validate_day(catalog, day, absences, roster[day])
+        if previous == kind and not before.errors:
+            return AvailabilityChange(employee.name, previous, before, before)
+
+        key = day.isoformat(), employee_id
+        if kind is None:
+            db.execute("DELETE FROM absences WHERE day = ? AND employee_id = ?", key)
+            absences.pop(employee_id, None)
+        else:
+            db.execute(
+                """INSERT INTO absences VALUES (?, ?, ?)
+                   ON CONFLICT(day, employee_id) DO UPDATE SET kind = excluded.kind""",
+                (*key, kind),
+            )
+            absences[employee_id] = kind
+        assignments, after = plan_day(catalog, day, absences)
+        write_day(db, day, assignments)
+        return AvailabilityChange(employee.name, previous, before, after)
