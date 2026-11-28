@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Roster } from './Roster.jsx';
 import { Setup } from './Setup.jsx';
+import { ImpactPreview } from './ImpactPreview.jsx';
 import { dateLabel } from './shared.js';
 import './styles.css';
 
@@ -60,6 +61,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null);
+  const [preview, setPreview] = useState(null);
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -93,11 +95,36 @@ function App() {
       return true;
     } catch (problem) {
       setError(result ? 'The change was saved. Reload the workspace to see the latest roster.' : problem.message);
-      if (problem.status === 409) setRefresh(value => value + 1);
+      if (problem.status === 409) {
+        setPreview(null);
+        setRefresh(value => value + 1);
+      }
       return Boolean(result);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function simulate(path, fields) {
+    if (!workspace || busy || loading) return;
+    setBusy(true);
+    setError('');
+    setNotice(null);
+    try {
+      const result = await api(path + '/preview', { method: 'POST', data: { ...fields, revision: workspace.revision } });
+      setPreview({ path, fields, result });
+    } catch (problem) {
+      setError(problem.message);
+      if (problem.status === 409) setRefresh(value => value + 1);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function applyPreview() {
+    const proposed = preview;
+    const applied = await save(proposed.path, 'PUT', { ...proposed.fields, revision: proposed.result.revision });
+    if (applied) setPreview(null);
   }
 
   const changeMonth = next => {
@@ -116,9 +143,9 @@ function App() {
           <span className="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Smart Roster
         </a>
         <nav aria-label="Workspace">
-          <button type="button" className={`nav-link ${page === 'roster' ? 'nav-current' : ''}`}
+          <button type="button" disabled={busy || Boolean(preview)} className={`nav-link ${page === 'roster' ? 'nav-current' : ''}`}
             aria-current={page === 'roster' ? 'page' : undefined} onClick={() => setPage('roster')}>Roster</button>
-          <button type="button" className={`nav-link ${page === 'setup' ? 'nav-current' : ''}`}
+          <button type="button" disabled={busy || Boolean(preview)} className={`nav-link ${page === 'setup' ? 'nav-current' : ''}`}
             aria-current={page === 'setup' ? 'page' : undefined} onClick={() => setPage('setup')}>Settings</button>
           {page === 'roster' && <a href="#quick-guide">Quick guide</a>}
         </nav>
@@ -138,8 +165,10 @@ function App() {
         {notice?.impact && workspace && <Impact impact={notice.impact} employees={workspace.catalog.employees} />}
         {loading && !workspace && <p className="notice">Loading the roster workspace…</p>}
       </div>
-      {workspace && (page === 'roster' ? <Roster data={workspace} pending={busy || loading || workspace.roster.month !== month}
-        onMonth={changeMonth} onDay={setDay} onSave={save} />
+      {preview && workspace && <ImpactPreview preview={preview} catalog={workspace.catalog} pending={busy}
+        onApply={applyPreview} onCancel={() => setPreview(null)} />}
+      {workspace && (page === 'roster' ? <Roster data={workspace} pending={busy || loading || Boolean(preview) || workspace.roster.month !== month}
+        onMonth={changeMonth} onDay={setDay} onSave={save} onPreview={simulate} />
         : <Setup catalog={workspace.catalog} pending={busy || loading} onSave={save} />)}
     </main>
   </>;

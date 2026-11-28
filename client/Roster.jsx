@@ -31,15 +31,16 @@ function EmployeeOptions({ people }) {
     {sorted(people).map(person => <option value={person.id} key={person.id}>{person.name}</option>)}</>;
 }
 
-function Availability({ roster, catalog, lookup, pending, onSave }) {
+function Availability({ roster, catalog, lookup, pending, onPreview }) {
   return <section className="panel availability" id="availability">
     <h2>Record availability</h2>
-    <p>Record approved time off, unavailability, or clear a dated change.</p>
+    <p>Preview approved time off, unavailability, or clearing a dated change.</p>
     <form className="availability-form" onSubmit={async event => {
       event.preventDefault();
       const { employeeId, start, end, kind } = Object.fromEntries(new FormData(event.currentTarget));
-      await onSave('/api/availability', 'PUT', { employeeId, start, end: end || undefined, kind: kind === 'clear' ? null : kind });
+      await onPreview('/api/availability', { employeeId, start, end: end || undefined, kind: kind === 'clear' ? null : kind });
     }}>
+      <fieldset className="change-fields" disabled={pending}>
       <label>Employee<select name="employeeId" required><EmployeeOptions people={catalog.employees} /></select></label>
       <div className="split-fields">
         <label>From<input type="date" name="start" defaultValue={roster.day} required /></label>
@@ -50,7 +51,8 @@ function Availability({ roster, catalog, lookup, pending, onSave }) {
         {Object.entries(absenceLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         <option value="clear">Clear recorded absence</option>
       </select></label>
-      <button type="submit" disabled={pending}>Save and recheck dates</button>
+      <button type="submit" aria-label="Preview availability impact">Preview impact</button>
+      </fieldset>
     </form>
     {Object.keys(roster.absences).length > 0 && <ul className="recorded">
       {Object.entries(roster.absences).map(([employeeId, kind]) => <li key={employeeId}>
@@ -60,7 +62,7 @@ function Availability({ roster, catalog, lookup, pending, onSave }) {
   </section>;
 }
 
-function ManualAssignment({ roster, catalog, lookup, pending, onSave }) {
+function ManualAssignment({ roster, catalog, lookup, pending, onPreview }) {
   const [employee, setEmployee] = useState('');
   if (!roster.report) return null;
   const options = catalog.allocations.filter(option => option.employee_id === employee);
@@ -72,10 +74,11 @@ function ManualAssignment({ roster, catalog, lookup, pending, onSave }) {
       event.preventDefault();
       const assignment = new FormData(event.currentTarget).get('assignment');
       const mode = ['off', 'auto'].includes(assignment) ? assignment : 'assign';
-      await onSave(`/api/rosters/${roster.month}/assignment`, 'PUT', {
+      await onPreview(`/api/rosters/${roster.month}/assignment`, {
         day: roster.day, employeeId: employee, mode, optionId: mode === 'assign' ? assignment : undefined,
       });
     }}>
+      <fieldset className="change-fields" disabled={pending}>
       <label>Employee<select value={employee} onChange={event => setEmployee(event.target.value)} required>
         <EmployeeOptions people={catalog.employees} />
       </select></label>
@@ -86,7 +89,8 @@ function ManualAssignment({ roster, catalog, lookup, pending, onSave }) {
           return <option value={option.id} key={option.id}>{work[0].brandName} · {work.map(item => item.name).join(', ')}</option>;
         })}
       </select></label>
-      <button type="submit" disabled={!employee || pending}>Save assignment</button>
+      <button type="submit" disabled={!employee} aria-label="Preview assignment impact">Preview impact</button>
+      </fieldset>
     </form>
   </details>;
 }
@@ -185,7 +189,7 @@ function viewContents(catalog, roster, lookup, scope, selected) {
     employees: employees.filter(item => staff.has(item.id)), roles };
 }
 
-export function Roster({ data, pending, onMonth, onDay, onSave }) {
+export function Roster({ data, pending, onMonth, onDay, onSave, onPreview }) {
   const { catalog, roster } = data;
   const lookup = catalogLookups(catalog);
   const [scope, setScope] = useState('company');
@@ -217,12 +221,12 @@ export function Roster({ data, pending, onMonth, onDay, onSave }) {
     <div className="workspace">
       <aside aria-label="Roster navigation and editing">
         <Calendar roster={roster} onDay={onDay} pending={pending} />
-        <Availability key={`availability-${roster.day}`} roster={roster} catalog={catalog} lookup={lookup} pending={pending} onSave={onSave} />
-        <ManualAssignment key={`assignment-${roster.day}`} roster={roster} catalog={catalog} lookup={lookup} pending={pending} onSave={onSave} />
+        <Availability key={`availability-${roster.day}`} roster={roster} catalog={catalog} lookup={lookup} pending={pending} onPreview={onPreview} />
+        <ManualAssignment key={`assignment-${roster.day}`} roster={roster} catalog={catalog} lookup={lookup} pending={pending} onPreview={onPreview} />
         <section className="panel guide" id="quick-guide"><h2>Try an example</h2><ol>
           <li>Generate the November 2026 roster.</li>
           <li>Pick November 17 and review Juniper &amp; Co in the Brand view.</li>
-          <li>Record approved leave for Priya Sharma. Review the two gaps, then clear the absence to restore coverage.</li>
+          <li>Preview approved leave for Priya Sharma. Review the two gaps before deciding whether to apply the change.</li>
         </ol></section>
       </aside>
       {roster.report ? <div className="daily">

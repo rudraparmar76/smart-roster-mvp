@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { RosterError, id, readInput } from './calendar.js';
 import { editCatalog } from './catalog.js';
 import {
-  changeAvailability, editAssignment, finalizeRoster, generateRoster, summarizeMonth, updateWorkspace,
+  changeAvailability, editAssignment, finalizeRoster, generateRoster, previewWorkspace, summarizeMonth, updateWorkspace,
 } from './rosters.js';
 
 const revision = z.number().int().nonnegative();
@@ -66,6 +66,14 @@ export function createApp(store) {
     const input = readInput(revisionInput, req.body);
     const updated = await updateWorkspace(store, input.revision, ws => finalizeRoster(ws, req.params.month));
     res.json({ ...updated.result, revision: updated.workspace.revision });
+  });
+  app.post('/api/availability/preview', async (req, res) => {
+    const input = readInput(changeInput, req.body);
+    res.json(await previewWorkspace(store, input.revision, ws => changeAvailability(ws, input)));
+  });
+  app.post('/api/rosters/:month/assignment/preview', async (req, res) => {
+    const input = readInput(assignmentInput, req.body);
+    res.json(await previewWorkspace(store, input.revision, ws => editAssignment(ws, req.params.month, input)));
   });
   app.put('/api/availability', async (req, res) => {
     const input = readInput(changeInput, req.body);

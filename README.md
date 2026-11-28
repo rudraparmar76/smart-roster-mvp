@@ -19,8 +19,8 @@ To connect to a PostgreSQL server, copy `.env.example` to `.env` and set `DATABA
 
 1. Click **Generate roster** with **November 2026** selected. The sample should show 840 of 840 coverage checks passed.
 2. Choose **November 17**, select **Brand**, and choose **Juniper & Co**. Priya Sharma covers Customer messages and Returns.
-3. Under **Record availability**, choose Priya, enter November 17, and save **Approved leave**. The two work areas each need a replacement. Clear the absence to restore coverage.
-4. Use **Edit a daily assignment** to make a manual choice, or return it to the scheduler. The manager can finalize the roster once staffing and assignment errors are cleared.
+3. Under **Record availability**, choose Priya, enter November 17, and select **Approved leave**. Click **Preview impact** to see the two work areas that would need a replacement. Apply or cancel the proposal. If you apply it, preview and apply **Clear recorded absence** to restore coverage.
+4. Use **Edit a daily assignment** and **Preview impact** to see the effect of a manual choice. The manager can finalize the roster once staffing and assignment errors are cleared.
 5. In **Settings**, edit the employees, pods and leads, brands, work areas, eligibility, or holidays. A work area can inherit its brand calendar or use its own. Enter a staffing minimum for a weekday or an exact date. Saving a rule rechecks affected roster dates.
 
 ## Required-feature breakdown

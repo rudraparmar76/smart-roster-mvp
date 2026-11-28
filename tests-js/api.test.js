@@ -92,3 +92,42 @@ test('the database rolls a failed date update back, including the revision', asy
   await assert.rejects(store.commit(before.revision, broken, before));
   assert.deepEqual(await store.read(), before);
 });
+
+test('what-if requests leave the database unchanged and an old preview cannot be applied', async t => {
+  const store = await connectWorkspace();
+  t.after(() => store.close());
+  const api = await testWebsite(t, store);
+  const month = '/api/rosters/2026-11';
+  const create = await api(month + '/generate', { method: 'POST', data: { revision: 0 } });
+  assert.equal(create.code, 200);
+  const before = await store.read();
+  const leave = { revision: before.revision, start: '2026-11-17', employeeId: 'e01', kind: 'leave' };
+
+  const preview = await api('/api/availability/preview', { method: 'POST', data: leave });
+  assert.equal(preview.code, 200);
+  assert.equal(preview.body.revision, before.revision);
+  assert.deepEqual(preview.body.impact[0].gaps.map(item => item.processName), ['Customer messages', 'Returns']);
+  assert.equal(preview.body.impact[0].assignments[0].name, 'Priya Sharma');
+  assert.equal(preview.body.impact[0].assignments[0].after, null);
+  assert.deepEqual(await store.read(), before);
+
+  const pin = { revision: before.revision, day: '2026-11-17', employeeId: 'e01', mode: 'off' };
+  const manual = await api(month + '/assignment/preview', { method: 'POST', data: pin });
+  assert.equal(manual.code, 200);
+  assert.equal(manual.body.impact[0].gapsAfter, 2);
+  const invalid = await api(month + '/assignment/preview', { method: 'POST', data: {
+    ...pin, mode: 'assign', optionId: 'e02-b02-cs',
+  } });
+  assert.equal(invalid.code, 422);
+  const future = await api('/api/availability/preview', { method: 'POST', data: {
+    ...leave, start: '2026-12-01', end: '2026-12-02',
+  } });
+  assert.deepEqual(future.body.withoutRoster, ['2026-12-01', '2026-12-02']);
+  assert.deepEqual(await store.read(), before);
+
+  const applied = await api(month + '/assignment', { method: 'PUT', data: pin });
+  assert.equal(applied.code, 200);
+  const stale = await api('/api/availability', { method: 'PUT', data: leave });
+  assert.equal(stale.code, 409);
+  assert.equal((await store.read()).absences['2026-11-17'], undefined);
+});

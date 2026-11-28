@@ -122,3 +122,10 @@ Decisions 001–010 describe the original local MVP. Decisions 011 onward descri
 - **Why and alternatives.** The user chose a website as the starting point. A separate launcher adds a platform constraint and duplicates startup and packaging work.
 - **Effect and trade-off.** The same source starts the website on supported Node platforms. Local launch uses a fresh PostgreSQL sample database. Older SQLite drafts remain usable with their earlier release.
 - **Verification.** Compile and serve the website locally, run the required-feature tests, and verify setup from the active README. Hosting and submission are outside this milestone.
+
+## 018. Simulate changes with the live scheduler before saving
+
+- **Choice.** Run availability and manual assignment proposals against an in-memory copy of the saved workspace. Show affected assignments, staffing gaps, and dates without drafts. Require an explicit Apply action that uses the preview's revision.
+- **Why and alternatives.** Generating a separate saved draft for every proposal would add records the manager never approved. Reusing the same solver and checks gives the preview the same scheduling rules as Apply.
+- **Effect and trade-off.** Preview and Cancel leave the database untouched. Apply rejects a preview if the workspace changed after it was calculated. A date without a draft can receive a future availability record, with coverage checked at generation time.
+- **Verification.** Tests compare database contents before and after previews, check invalid and stale proposals, and render the Apply and Cancel controls.
