@@ -36,3 +36,10 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** Independent daily saves could leave a half-generated month after a timeout or exception. Deriving generated dates from assignments would hide valid empty dates.
 - **Effect and trade-off.** A failed generation retains the original draft. One SQLite write transaction also serializes concurrent schedule changes; the local MVP suits one operations manager.
 - **Verification.** Tests simulate a failed re-generation, then reopen the database and compare the saved dates and assignments.
+
+## 006. Validate coverage from the actual work roster
+
+- **Choice.** Recount distinct employees per open process in an independent validator. Report hard assignment errors separately from shortages and preferred-day warnings.
+- **Why and alternatives.** Solver slack values describe the model. An independent count also catches duplicate, ineligible, closed-work, and off-day assignments from any future editor or import.
+- **Effect and trade-off.** A valid partial draft can explain a shortage. The save gate rejects invalid assignments. A candidate's reason describes the displayed draft. Other equally good drafts may assign that person differently.
+- **Verification.** Tests supply deliberately invalid assignments, check a grouped assignment on a day when one task is closed, and verify candidate reasons including approved leave and current bookings.
