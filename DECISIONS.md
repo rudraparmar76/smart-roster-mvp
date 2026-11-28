@@ -92,3 +92,10 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** Blind regeneration can discard a manual choice. An unrestricted editor can record incompatible assignments. A pin preserves a valid choice while leaving the other assignments open for adjustment.
 - **Effect and trade-off.** A pin can produce a staffing gap. If a later change invalidates a pin, the app reports that it was dropped. Changes reopen finalized rosters as drafts.
 - **Verification.** API tests cover manual editing, invalid assignments, availability changes, and finalization.
+
+## 014. Recheck only affected dates after setup edits
+
+- **Choice.** Validate references for staff, pods, leads, brands, work areas, holidays, and eligible assignments. Compare each saved date's effective coverage, eligible choices, and manual pins before solving again. A date-specific minimum takes precedence over a weekday minimum on an open day.
+- **Why and alternatives.** Blindly regenerating all months creates needless changes. Saving a rule without rechecking leaves the roster out of date. Comparing the solver inputs bounds the impact to dates where the rules alter a scheduling decision.
+- **Effect and trade-off.** Name changes update the displayed labels without solving. Rule changes reopen affected finalized months. Before deleting an employee, work area, or brand, remove or update dependent eligibility and any pod-lead reference. Deleting an employee past those checks removes their availability entries.
+- **Verification.** Settings tests cover CRUD and references, an exact-date staffing change, a holiday, and preservation of an unrelated date.

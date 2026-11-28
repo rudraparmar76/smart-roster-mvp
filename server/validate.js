@@ -54,7 +54,11 @@ export function validateDay(index, day, absences, assignments) {
         reason: booked ? `Assigned to ${booked}` : person.reasons.join(', ') || 'Available, unassigned',
       };
     }).sort((a, b) => a.name.localeCompare(b.name));
-    return { processId: process.id, brandId: process.brandId, required, assigned, missing, candidates };
+    return {
+      processId: process.id, processName: process.name,
+      brandId: process.brandId, brandName: index.brands.get(process.brandId).name,
+      required, assigned, missing, candidates,
+    };
   });
   return { day, people, coverage, errors };
 }

@@ -50,6 +50,7 @@ const minimum = z.number().int().min(1).max(1000);
 export const processSchema = z.object({
   id, name, calendar: calendarSchema.optional(), minimum,
   weekday_minimum: z.record(z.string().regex(/^[0-6]$/), minimum),
+  date_minimum: z.record(z.string(), minimum).default({}),
 });
 export const brandSchema = z.object({
   id, name, calendar: calendarSchema, processes: z.array(processSchema),
@@ -136,6 +137,9 @@ export function validateCatalog(input) {
     }
   }
   for (const day of Object.keys(catalog.holidays)) dateValue(day);
+  for (const process of processes.values()) {
+    for (const day of Object.keys(process.date_minimum)) dateValue(day);
+  }
   return catalog;
 }
 
@@ -145,7 +149,7 @@ export function demandFor(index, day) {
   for (const process of index.processes.values()) {
     const calendar = process.calendar ?? index.brands.get(process.brandId).calendar;
     if (calendar.weekdays.includes(dow) && (!Object.hasOwn(index.holidays, day) || calendar.works_holidays)) {
-      demand.set(process.id, process.weekday_minimum[dow] ?? process.minimum);
+      demand.set(process.id, process.date_minimum?.[day] ?? process.weekday_minimum[dow] ?? process.minimum);
     }
   }
   return demand;
