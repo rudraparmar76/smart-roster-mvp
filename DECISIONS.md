@@ -50,3 +50,10 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** A spreadsheet-only grid makes shortages and who can cover them hard to discover. Five separate pages would add navigation before the core workflow is familiar.
 - **Effect and trade-off.** New users can start from one page and follow the example. Coverage and pod filters are scoped to their own panels. The workspace is optimized for reviewing one date at a time.
 - **Verification.** Web tests exercise first use, saved-month loading, daily brand and pod filters, the monthly grid, and form protection.
+
+## 008. Treat availability changes as a day-wide transaction
+
+- **Choice.** Ask which employee and change to record on the day already selected. Apply or clear it, solve all brands for that date, validate, and save together. Report new and resolved staffing gaps.
+- **Why and alternatives.** A single-brand patch can send a cross-trained employee to two places. Rebuilding every date would create unnecessary review work. The daily model makes a date-wide check sufficient.
+- **Effect and trade-off.** Other dates keep their saved assignments. Equally good assignments within the edited date may shift. Repeated identical changes preserve their saved result. A timed-out edit rolls back both the change and its roster.
+- **Verification.** Tests cover Priya's two shortages and restoration, backup coverage on a day needing two people, invalid changes, retry, restart, and atomic rollback.

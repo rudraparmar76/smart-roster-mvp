@@ -8,9 +8,9 @@ from pathlib import Path
 
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 
-from .domain import SEED_PATH
+from .domain import ABSENCE_LABELS, SEED_PATH
 from .scheduler import SchedulingError
-from .service import DEMO_MONTH, generate_month, month_dates, read_absences, read_roster
+from .service import DEMO_MONTH, change_availability, generate_month, month_dates, read_absences, read_roster
 from .store import connection, initialize, load_catalog
 from .validation import validate_day
 
@@ -110,6 +110,10 @@ def create_app(db_path: Path, seed_path: Path = SEED_PATH) -> Flask:
             for week in Calendar().monthdayscalendar(day.year, day.month)
         ]
         first_gap = next((item for item, detail in reports.items() if detail.gap_count), None)
+        current_absences = absences.get(day, {})
+        employee_id = request.args.get("employee", "")
+        if employee_id not in catalog.employees:
+            employee_id = ""
         return render_template(
             "index.html", catalog=catalog, employees=employees, dates=dates, day=day, month=month,
             weeks=weeks, reports=reports, report=report, rows=rows, pod_id=pod_id, brand_id=brand_id,
@@ -118,6 +122,8 @@ def create_app(db_path: Path, seed_path: Path = SEED_PATH) -> Flask:
             total_gaps=sum(detail.gap_count for detail in reports.values()),
             total_preferences=sum(detail.preference_count for detail in reports.values()),
             dirty_days=sum(bool(detail.errors) for detail in reports.values()),
+            current_absences=current_absences, employee_id=employee_id,
+            absence_labels=ABSENCE_LABELS,
         )
 
     @app.post("/view-month")
@@ -148,5 +154,48 @@ def create_app(db_path: Path, seed_path: Path = SEED_PATH) -> Flask:
         else:
             flash(f"Roster generated for {dates[0]:%B %Y}. Review coverage below.", "success")
         return redirect(url_for("index", month=month))
+
+    @app.post("/availability")
+    def update_availability():
+        month = request.form.get("month", "")
+        date_input = request.form.get("day", "")
+        employee = request.form.get("employee", "")
+        selected = request.form.get("kind", "")
+        kind = None if selected == "clear" else selected
+        try:
+            day = date.fromisoformat(date_input)
+        except ValueError:
+            flash("Choose a date on the roster calendar before saving a change.", "error")
+            return redirect(url_for("index", month=month, _anchor="change-result"))
+
+        try:
+            change = change_availability(db_path, month, day, employee, kind)
+        except (ValueError, SchedulingError) as error:
+            flash(str(error), "error")
+        except sqlite3.Error:
+            app.logger.exception("Could not save the availability change.")
+            flash("The change could not be saved. Try again in a moment.", "error")
+        else:
+            if kind is None:
+                action = "Cleared the recorded absence for" if change.previous_kind else "No absence was recorded for"
+            else:
+                action = f"Saved {ABSENCE_LABELS[kind].lower()} for"
+            if change.after.gap_count:
+                count = change.after.gap_count
+                noun = "gap remains" if count == 1 else "gaps remain"
+                outcome = f"{count} staffing {noun} for this day."
+            else:
+                outcome = "All required work for this day is covered."
+            impact = []
+            if change.new_gaps:
+                impact.append(f"{change.new_gaps} new.")
+            if change.resolved_gaps:
+                impact.append(f"{change.resolved_gaps} resolved.")
+            flash(" ".join([f"{action} {change.employee_name}.", outcome, *impact]), "success")
+            return redirect(url_for(
+                "index", month=month, date=day, employee=employee,
+                coverage="gaps" if change.after.gap_count else "all", _anchor="change-result"
+            ))
+        return redirect(url_for("index", month=month, date=day, employee=employee, _anchor="change-result"))
 
     return app
