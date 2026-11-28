@@ -9,7 +9,7 @@ const seed = seedCatalog(JSON.parse(await readFile(new URL('../server/sample.jso
 const sample = indexCatalog(seed.catalog);
 const date = '2026-11-17';
 
-test('the MERN port matches all 840 sample coverage checks', async () => {
+test('the Node port matches all 840 sample coverage checks', async () => {
   let total = 0;
   for (const day of monthDays('2026-11')) {
     const absences = seed.absences[day] ?? {};
