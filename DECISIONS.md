@@ -43,3 +43,10 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** Solver slack values describe the model. An independent count also catches duplicate, ineligible, closed-work, and off-day assignments from any future editor or import.
 - **Effect and trade-off.** A valid partial draft can explain a shortage. The save gate rejects invalid assignments. A candidate's reason describes the displayed draft. Other equally good drafts may assign that person differently.
 - **Verification.** Tests supply deliberately invalid assignments, check a grouped assignment on a day when one task is closed, and verify candidate reasons including approved leave and current bookings.
+
+## 007. Put the roster, day navigation, and coverage in one workspace
+
+- **Choice.** Start with one visible generation action, a month calendar, plain-language coverage counts, and a daily team table. Offer a whole-month employee grid and filters within the same workflow.
+- **Why and alternatives.** A spreadsheet-only grid makes shortages and who can cover them hard to discover. Five separate pages would add navigation before the core workflow is familiar.
+- **Effect and trade-off.** New users can start from one page and follow the example. Coverage and pod filters are scoped to their own panels. The workspace is optimized for reviewing one date at a time.
+- **Verification.** Web tests exercise first use, saved-month loading, daily brand and pod filters, the monthly grid, and form protection.
