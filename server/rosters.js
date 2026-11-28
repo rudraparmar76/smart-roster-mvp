@@ -67,6 +67,7 @@ export function summarizeMonth(workspace, month, selected) {
   return {
     revision: workspace.revision, month, day, calendar,
     status: roster?.status ?? 'empty', publishedAt: roster?.publishedAt ?? null,
+    exportAvailable: roster?.exportAvailable ?? false, exportPods: roster?.exportPods ?? [],
     summary: totals(calendar.flatMap(item => item.summary ? [item.summary] : [])),
     report: dayReports.get(day) ?? null, pins: roster?.days[day]?.pins ?? {},
     absences: workspace.absences[day] ?? {},

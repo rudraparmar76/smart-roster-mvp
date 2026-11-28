@@ -230,7 +230,7 @@ function Workspace({ user, onLogout, onExpired, sessionBusy, sessionError }) {
       {confirmation && <ChangeReason message={confirmation.title} pending={busy}
         onConfirm={confirmSave} onCancel={cancelConfirmation} />}
       {workspace && page === 'roster' && <Roster data={workspace} pending={locked || loading || workspace.roster.month !== month}
-        onMonth={changeMonth} onDay={setDay} onSave={requestSave} onPreview={simulate} />}
+        onMonth={changeMonth} onDay={setDay} onSave={requestSave} onPreview={simulate} onExpired={onExpired} />}
       {workspace && page === 'setup' && <Setup catalog={workspace.catalog} pending={locked || loading} onSave={requestSave} />}
       {page === 'history' && <AuditHistory request={api} onExpired={onExpired} />}
       {page === 'managers' && user.owner && <Managers request={api} onExpired={onExpired} />}

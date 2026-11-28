@@ -59,3 +59,11 @@ CREATE TABLE IF NOT EXISTS smart_roster_private.audit_entries (
   occurred_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS smart_roster_audit_action ON smart_roster_private.audit_entries(action, revision DESC);
+
+CREATE TABLE IF NOT EXISTS smart_roster_private.roster_exports (
+  workspace_id text NOT NULL,
+  month text NOT NULL,
+  snapshot jsonb NOT NULL,
+  PRIMARY KEY (workspace_id, month),
+  FOREIGN KEY (workspace_id, month) REFERENCES smart_roster_months(workspace_id, month) ON DELETE CASCADE
+);
