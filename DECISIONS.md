@@ -57,3 +57,17 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** A single-brand patch can send a cross-trained employee to two places. Rebuilding every date would create unnecessary review work. The daily model makes a date-wide check sufficient.
 - **Effect and trade-off.** Other dates keep their saved assignments. Equally good assignments within the edited date may shift. Repeated identical changes preserve their saved result. A timed-out edit rolls back both the change and its roster.
 - **Verification.** Tests cover Priya's two shortages and restoration, backup coverage on a day needing two people, invalid changes, retry, restart, and atomic rollback.
+
+## 009. Open a local website from a portable Windows launcher
+
+- **Choice.** Package the Python runtime, solver, templates, and sample data together. Use a loopback-only WSGI server and open the default browser. Keep the user database beside the executable.
+- **Why and alternatives.** Manual package setup creates a barrier for first-time users, and public hosting is a later milestone. A portable folder keeps the local setup to extraction and one launch.
+- **Effect and trade-off.** The full scheduling experience runs in the browser, with a small launcher window for its lifetime. The bundle targets Windows x64. Source remains available for other development environments.
+- **Verification.** The package needs to generate a month and save and clear a dated absence after extraction. See the release checks in VERIFICATION.md.
+
+## 010. Version the work using one private pull request per feature
+
+- **Choice.** Split data and policies, scheduling, validation, browser workflow, availability edits, and packaging into separate PRs. Merge each after its checks pass.
+- **Why and alternatives.** A single large PR would make behavior and tests harder to audit. This sequence follows the dependencies and gives the owner a working default branch at handoff.
+- **Effect and trade-off.** Each feature includes its own evidence and decision-log changes. The private repository keeps the application source within the owner's access settings.
+- **Verification.** Confirm repository visibility, merged PR status, and the final default branch tree.

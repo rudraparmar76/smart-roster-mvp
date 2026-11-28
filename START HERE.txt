@@ -1,0 +1,28 @@
+SMART ROSTER
+
+OPEN THE WEBSITE
+
+1. Extract the whole ZIP into a folder you can write to.
+2. Double-click Start Smart Roster.exe. The website opens in your browser.
+3. Keep the launcher window open while you use the site. If the browser does
+   not open, copy the address shown in that window into your browser.
+
+TRY THE SAMPLE ROSTER
+
+1. Leave November 2026 selected and click Generate roster.
+2. Review the monthly summary. It should show zero staffing gaps.
+3. Select Tuesday, November 17 on the calendar. In Daily coverage, filter for
+   Juniper & Co. Priya Sharma covers Customer messages and Returns.
+4. In Change availability, select Priya Sharma, then Approved leave.
+   Click Save and check coverage. Two work areas now need someone.
+5. Select Clear recorded absence and save. Both gaps are resolved.
+
+FIND A SAVED ROSTER
+
+Choose a month and click View saved roster. Your changes are stored in the
+data folder beside the launcher. Keep that folder when moving the app.
+
+TO FINISH
+
+Close the launcher window. Your saved drafts are there the next time you open it.
+This sample workspace runs on your own computer.
