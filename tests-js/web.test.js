@@ -35,6 +35,22 @@ test('the React workspace renders a first visit and the five roster views', asyn
   }
   assert.match(html, /840/);
   assert.match(html, /Priya Sharma/);
+  assert.doesNotMatch(html, /Download CSV/);
+  const published = renderToStaticMarkup(React.createElement(Roster, {
+    data: { catalog: workspace.catalog, roster: {
+      ...summarizeMonth(workspace, '2026-11'), status: 'published', exportAvailable: true,
+      exportPods: [{ id: 'pod-1', name: 'Customer Experience' }],
+    } },
+    pending: false,
+  }));
+  assert.match(published, /Download CSV/);
+  assert.match(published, /Full company/);
+  assert.match(published, /Customer Experience/);
+  const { exportFilename } = await vite.ssrLoadModule('/client/RosterExport.jsx');
+  for (const header of ['attachment; filename=smart-roster-2026-11-ops.csv',
+    'attachment; filename="smart-roster-2026-11-ops.csv"']) {
+    assert.equal(exportFilename(header, '2026-11'), 'smart-roster-2026-11-ops.csv');
+  }
 });
 
 test('React setup shows each editable catalog section', async t => {

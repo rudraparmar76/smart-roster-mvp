@@ -21,6 +21,12 @@ On the first visit, create the workspace owner's manager account. The owner can 
 
 Use **History** to filter saved changes and open their details. Each entry shows the manager, time, reason, and what changed. History begins with changes saved after this update. A preview, cancellation, or rejected save leaves history untouched.
 
+## Export a finalized roster
+
+Open a finalized month, choose **Full company** or a pod under **Export scope**, and click **Download CSV**. The file has one row per employee per date, with the pod, brand, work areas, and status from the finalized schedule. Open it in Excel or import it into Google Sheets.
+
+Finalizing captures the data used by the export. Later name-only updates leave that file's contents intact. Regenerating or editing the schedule reopens the draft, and finalizing again makes the updated CSV available. For months finalized before this feature, the app captures the data it can still read when it first opens the upgraded database.
+
 ## Try the sample
 
 1. Sign in, then click **Generate roster** with **November 2026** selected. Enter a short reason and confirm. The sample should show 840 of 840 coverage checks passed.
@@ -50,7 +56,7 @@ Use **History** to filter saved changes and open their details. Each entry shows
 5. **Conflicting needs.** Hard capacity and availability rules apply to every draft. A valid partial draft can be saved for review, and unresolved shortages block finalization.
 6. **Manager control.** The manager controls setup, time-off records, manual assignments, and finalization. Automatic changes are limited to dates affected by the edit.
 7. **Larger teams.** Measure solve time and data access at larger sizes. Independent dates, or groups of work without shared employees, are natural units to solve separately.
-8. **Another week.** Add a roster export so managers can share a finalized schedule with their team.
+8. **Another week.** Add pod-lead approval so each lead can review their team's roster before finalization.
 
 To see a successful replacement, preview unavailability for a scheduled **Stone & Stem** worker on **November 21**. The preview names the worker who would step in and shows that its two-person minimum remains covered. For an open gap, **Check backups** tests eligible moves across the whole day and identifies any shortage a move would create elsewhere.
 

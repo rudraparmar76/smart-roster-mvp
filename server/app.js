@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { registerAccounts } from './accounts.js';
 import { auditActions } from './audit.js';
 import { assessBackups } from './backups.js';
-import { RosterError, id, readInput } from './calendar.js';
+import { RosterError, id, monthDays, readInput } from './calendar.js';
+import { rosterCsv } from './roster-csv.js';
 import { editCatalog } from './catalog.js';
 import {
   changeAvailability, datesInRange, editAssignment, finalizeRoster, generateRoster,
@@ -25,6 +26,7 @@ const reasonInput = z.object({ reason: z.string().trim().min(3, 'Enter a reason 
 const historyRevision = z.coerce.number().int().min(1).max(2147483647);
 const historyInput = z.object({ action: z.enum(auditActions).optional(), before: historyRevision.optional() });
 const backupInput = z.object({ day: z.string(), processId: id, offset: z.number().int().nonnegative().default(0) });
+const exportInput = z.object({ pod: id.optional() });
 
 export function createApp(store) {
   const app = express();
@@ -81,6 +83,15 @@ export function createApp(store) {
   app.delete('/api/catalog/:group/:key', updateCatalog('delete'));
   app.get('/api/rosters/:month', async (req, res) => {
     res.json(summarizeMonth(await store.read(), req.params.month, req.query.date));
+  });
+  app.get('/api/rosters/:month/export.csv', async (req, res) => {
+    const { month } = req.params;
+    monthDays(month);
+    const { pod } = readInput(exportInput, req.query);
+    const snapshot = await store.readFinalizedExport(month);
+    if (!snapshot) throw new RosterError('Finalize the roster before downloading its CSV.', 409);
+    const { filename, content } = rosterCsv(snapshot, month, pod);
+    res.attachment(filename).type('text/csv; charset=utf-8').send(content);
   });
 
   app.post('/api/rosters/:month/generate', async (req, res) => {

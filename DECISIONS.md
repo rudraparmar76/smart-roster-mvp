@@ -150,3 +150,10 @@ Decisions 001–010 describe the original local MVP. Decisions 011 onward descri
 - **Why and alternatives.** An eligibility list misses the work an employee would leave behind. Reusing the solver and validator shows whether an apparently available replacement improves coverage or shifts a shortage.
 - **Effect and trade-off.** Managers can review checked alternatives in six-option batches, including named shortages and unavailable candidates. Backup checks leave the database untouched. Apply saves the original proposal. A specific alternative can be previewed as a manual assignment.
 - **Verification.** Tests cover a safe reassignment, a shortage shifted across brands, an automatic replacement, a fixed assignment, and read-only backup checks.
+
+## 022. Capture the CSV data when a roster is finalized
+
+- **Choice.** Create a private snapshot of the employee, pod, assignment, and status fields in the finalization transaction. Serve a signed-in CSV download for the full company or a pod. Capture older finalized rosters from the stored data available at upgrade.
+- **Why and alternatives.** Exporting from the live catalog can change a previously shared file after a name edit. A snapshot gives repeated downloads the same data and keeps downloadable months tied to finalization.
+- **Effect and trade-off.** Downloads leave the roster and history untouched. Reopening the month removes its downloadable snapshot until the next finalization. CSV uses UTF-8 and escapes spreadsheet formula prefixes, quotes, and line breaks.
+- **Verification.** Tests check authorized access, row counts, spreadsheet formatting, legacy months, preserved names, and a regenerated export.

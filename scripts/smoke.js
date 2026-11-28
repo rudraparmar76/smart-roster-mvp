@@ -58,12 +58,15 @@ try {
   const finalized = await update(path + '/finalize', 'POST', { revision: holiday.revision });
   assert.match(finalized.message, /finalized/);
   assert.equal((await (await get(path)).json()).status, 'published');
+  const csv = await get(path + '/export.csv?pod=pod-1');
+  assert.match(csv.headers.get('content-disposition'), /smart-roster-2026-11-customer-experience\.csv/);
+  assert.equal((await csv.text()).trimEnd().split('\r\n').length, 241);
   const audit = (await (await get('/api/audit?action=availability')).json()).entries;
   assert.equal(audit.length, 2);
   assert.equal(audit[0].actorUsername, 'smoke-test');
   const detail = await (await get('/api/audit/' + saved.revision)).json();
   assert.equal(detail.detail.after[0].availability, 'Approved leave');
-  console.log('Compiled website HTTP flow passed. 840/840 baseline, read-only preview and backup check, named audit history, and finalization.');
+  console.log('Compiled website HTTP flow passed. 840/840 baseline, read-only preview and backup check, named audit history, and finalized CSV download.');
 } finally {
   await site.close();
 }

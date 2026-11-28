@@ -10,7 +10,8 @@
 | What-if preview | Availability and manual assignment simulations showed proposed impact and left saved rosters and history untouched. A stale preview could not be applied. |
 | Audit and sign-in | Separate manager accounts received distinct attribution. History retained the reason, time, before-and-after values, and affected work. A failed audit insert rolled back the roster change. An older workspace opened with its existing records. |
 | Backup recommendations | Tests checked an available replacement, a move creating a gap on another brand, a fixed assignment, and a preview where a replacement preserved a two-person minimum. Checking backups left saved data and history unchanged. |
-| Website | Nineteen automated tests passed. Vite compiled the React app. The built site passed sign-in, generation, preview, backup checking, apply, history, and finalization over local HTTP. |
+| Finalized CSV | Tested full-company and pod row counts, access checks, quoted and formula-like fields, repeat downloads after renaming, and an older finalized roster. |
+| Website | Twenty-two automated tests passed. Vite compiled the React app. The built site passed sign-in, generation, preview, backup checking, apply, history, finalization, and CSV download over local HTTP. |
 
 The browser-facing HTTP workflow was tested against embedded PostgreSQL. The separate desktop browser preview could not reach the development server from this environment.
 

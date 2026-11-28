@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RosterExport } from './RosterExport.jsx';
 import { absenceLabels, catalogLookups, dateLabel, weekdayNames } from './shared.js';
 
 const sorted = items => [...items].sort((a, b) => a.name.localeCompare(b.name));
@@ -189,7 +190,7 @@ function viewContents(catalog, roster, lookup, scope, selected) {
     employees: employees.filter(item => staff.has(item.id)), roles };
 }
 
-export function Roster({ data, pending, onMonth, onDay, onSave, onPreview }) {
+export function Roster({ data, pending, onMonth, onDay, onSave, onPreview, onExpired }) {
   const { catalog, roster } = data;
   const lookup = catalogLookups(catalog);
   const [scope, setScope] = useState('company');
@@ -217,6 +218,8 @@ export function Roster({ data, pending, onMonth, onDay, onSave, onPreview }) {
         }}>Review first flagged date</button> : <span>All required work is covered</span>}</div>
       <div className="metric panel"><span>Preferred days off overridden</span><strong>{roster.summary.preferences}</strong><span>Scheduled to meet coverage</span></div>
     </section>}
+
+    {roster.status === 'published' && <RosterExport key={roster.month} roster={roster} pending={pending} onExpired={onExpired} />}
 
     <div className="workspace">
       <aside aria-label="Roster navigation and editing">
