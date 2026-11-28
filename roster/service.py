@@ -4,8 +4,9 @@ import re
 from calendar import monthrange
 from datetime import date
 
-from .scheduler import Assignment, solve_day
+from .scheduler import Assignment, SchedulingError, solve_day
 from .store import connection, load_catalog
+from .validation import validate_day
 
 
 DEMO_MONTH = "2026-11"
@@ -49,11 +50,19 @@ def write_day(db, day: date, assignments: tuple[Assignment, ...]):
     )
 
 
+def plan_day(catalog, day: date, absences: dict[str, str]):
+    assignments = solve_day(catalog, day, absences)
+    report = validate_day(catalog, day, absences, assignments)
+    if report.errors:
+        raise SchedulingError(f"The roster did not pass its checks for {day:%b %d}. Please try again.")
+    return assignments, report
+
+
 def generate_month(db_path, month: str):
     dates = month_dates(month)
     with connection(db_path, write=True) as db:
         catalog = load_catalog(db)
         absences = read_absences(db, dates[0], dates[-1])
         for day in dates:
-            assignments = solve_day(catalog, day, absences.get(day, {}))
+            assignments, _ = plan_day(catalog, day, absences.get(day, {}))
             write_day(db, day, assignments)
