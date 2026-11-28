@@ -99,3 +99,10 @@ Each entry records the choice, alternatives, why it matters, and how we checked 
 - **Why and alternatives.** Blindly regenerating all months creates needless changes. Saving a rule without rechecking leaves the roster out of date. Comparing the solver inputs bounds the impact to dates where the rules alter a scheduling decision.
 - **Effect and trade-off.** Name changes update the displayed labels without solving. Rule changes reopen affected finalized months. Before deleting an employee, work area, or brand, remove or update dependent eligibility and any pod-lead reference. Deleting an employee past those checks removes their availability entries.
 - **Verification.** Settings tests cover CRUD and references, an exact-date staffing change, a holiday, and preservation of an unrelated date.
+
+## 015. Use one React roster workspace with five focused views
+
+- **Choice.** Provide company, pod, brand, work area, and employee views with one date picker and consistent staffing states. Keep dated changes, manual assignments, and finalization in the same workspace.
+- **Why and alternatives.** Separate tools or pages would make new users relearn the workflow. A shared view selector keeps the same controls while changing whose work is visible.
+- **Effect and trade-off.** Company summary figures stay company-wide. Pod and employee views scope the people list and show associated work areas. Brand and process views show relevant staffing and possible employees.
+- **Verification.** Build the React app and verify its served browser page, API routes, and scope output.
