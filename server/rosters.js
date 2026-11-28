@@ -72,7 +72,8 @@ export function compareDay(before, after, droppedPins = []) {
     const missingBefore = old?.missing ?? 0;
     const missingAfter = current?.missing ?? 0;
     return missingBefore === missingAfter ? [] : [{
-      process: key, brandId: (current ?? old).brandId,
+      process: key, processName: (current ?? old).processName,
+      brandId: (current ?? old).brandId, brandName: (current ?? old).brandName,
       before: missingBefore, after: missingAfter,
     }];
   });

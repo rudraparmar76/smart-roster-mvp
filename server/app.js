@@ -1,6 +1,7 @@
 import express from 'express';
 import { z } from 'zod';
 import { RosterError, id, readInput } from './calendar.js';
+import { editCatalog } from './catalog.js';
 import {
   changeAvailability, editAssignment, finalizeRoster, generateRoster, summarizeMonth, updateWorkspace,
 } from './rosters.js';
@@ -15,6 +16,7 @@ const assignmentInput = z.object({
   optionId: id.optional(),
 }).refine(input => input.mode !== 'assign' || input.optionId, 'Choose an eligible assignment.');
 const revisionInput = z.object({ revision });
+const catalogInput = z.object({ revision, record: z.record(z.string(), z.unknown()).optional() });
 
 export function createApp(store) {
   const app = express();
@@ -39,6 +41,18 @@ export function createApp(store) {
     const workspace = await store.read();
     res.json({ revision: workspace.revision, catalog: workspace.catalog });
   });
+  function updateCatalog(mode) {
+    return async (req, res) => {
+      const input = readInput(catalogInput, req.body);
+      const updated = await updateWorkspace(store, input.revision, ws => editCatalog(ws, {
+        mode, group: req.params.group, key: req.params.key, record: input.record,
+      }));
+      res.json({ ...updated.result, revision: updated.workspace.revision });
+    };
+  }
+  app.post('/api/catalog/:group', updateCatalog('create'));
+  app.put('/api/catalog/:group/:key', updateCatalog('update'));
+  app.delete('/api/catalog/:group/:key', updateCatalog('delete'));
   app.get('/api/rosters/:month', async (req, res) => {
     res.json(summarizeMonth(await store.read(), req.params.month, req.query.date));
   });
