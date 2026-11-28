@@ -189,6 +189,14 @@ summary { cursor: pointer; color: var(--teal-dark); font-weight: 670; }
 .impact-preview details { border: 1px solid var(--line); border-radius: .5rem; padding: .6rem; }
 .impact-preview details ul { margin-block: .45rem 0; padding-inline-start: 1.2rem; }
 .impact-preview details p { margin-top: .4rem; }
+.backup-target { display: grid; gap: .55rem; margin-top: .8rem; padding: .75rem; border: 1px solid var(--line); border-radius: .65rem; }
+.backup-target p { color: var(--muted); }
+.backup-target h3 { margin: 0; font-size: 1rem; }
+.backup-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .4rem; }
+.backup-target .secondary { justify-self: start; }
+.impact-preview ul.backup-results { display: grid; list-style: none; padding: 0; gap: .55rem; margin: 0 0 .6rem; }
+.backup-results > li { background: #f5f8fa; padding: .7rem; border-radius: .5rem; }
+.backup-target details + button { margin-top: .55rem; }
 .site-nav .nav-link { min-height: auto; background: none; color: #dce9ed; padding: .45rem .65rem; border: 0; font-weight: 500; }
 .site-nav .nav-link:hover, .site-nav .nav-link.nav-current { background: #284451; color: white; }
 .setup-nav { padding: .82rem; display: flex; flex-wrap: wrap; gap: .5rem; }

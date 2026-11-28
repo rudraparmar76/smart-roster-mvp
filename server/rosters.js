@@ -3,6 +3,7 @@ import { solveDay, validPin } from './scheduler.js';
 import { reportSummary, validateDay } from './validate.js';
 import { staleRoster } from './store.js';
 import { describeAudit } from './audit.js';
+import { backupTargets } from './backups.js';
 
 export const demoMonth = '2026-11';
 export const demoDay = '2026-11-17';
@@ -20,16 +21,22 @@ export async function updateWorkspace(store, revision, change, audit) {
   return { workspace, result };
 }
 
-export async function previewWorkspace(store, revision, change) {
+export async function simulateWorkspace(store, revision, change) {
   const workspace = await store.read();
   if (workspace.revision !== revision) throw staleRoster();
-  const result = await change(structuredClone(workspace));
+  const copy = structuredClone(workspace);
+  return { workspace: copy, result: await change(copy) };
+}
+
+export async function previewWorkspace(store, revision, change) {
+  const { workspace, result } = await simulateWorkspace(store, revision, change);
   const impact = result.impact ?? [];
   const assessed = new Set(impact.map(item => item.day));
   return {
     revision: workspace.revision,
     unchanged: Boolean(result.unchanged),
     impact,
+    backups: backupTargets(workspace, impact),
     withoutRoster: (result.changedDates ?? []).filter(day => !assessed.has(day)),
   };
 }
@@ -139,7 +146,7 @@ export async function generateRoster(workspace, month) {
   return { message: 'Roster generated. Review the coverage before finalizing.' };
 }
 
-function datesInRange(start, end) {
+export function datesInRange(start, end) {
   const cursor = dateValue(start);
   const finish = dateValue(end ?? start);
   if (cursor > finish) throw new RosterError('The end date must be on or after the start date.');

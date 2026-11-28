@@ -162,3 +162,8 @@ export function blocked(index, employee, day, absence) {
   if (employee.holiday_off && Object.hasOwn(index.holidays, day)) reasons.push('Holiday off');
   return reasons;
 }
+
+export function describeWork(index, work) {
+  if (!work) return 'Unassigned';
+  return `${index.brands.get(work.brandId)?.name ?? work.brandId} · ${work.processes.map(id => index.processes.get(id)?.name ?? id).join(', ')}`;
+}

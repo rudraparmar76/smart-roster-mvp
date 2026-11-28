@@ -60,9 +60,16 @@ test('the what-if panel shows unsaved impacts and distinct apply and cancel acti
     catalog, preview: { fields: { employeeId: 'e01', start: '2026-11-17', kind: 'leave' }, result: {
       withoutRoster: [], impact: [{ day: '2026-11-17', gapsBefore: 0, gapsAfter: 1, assignments: [], droppedPins: [],
         gaps: [{ process: 'b01-rt', brandName: 'Juniper & Co', processName: 'Returns', before: 0, after: 1 }] }],
+      backups: [
+        { day: '2026-11-17', processId: 'b01-rt', brandName: 'Juniper & Co', processName: 'Returns',
+          missing: 1, assigned: 0, required: 1, automaticallyAssigned: [] },
+        { day: '2026-11-17', processId: 'b21-cs', brandName: 'Harbor Home', processName: 'Customer messages',
+          missing: 0, assigned: 1, required: 1, automaticallyAssigned: ['Tara Bhat'] },
+      ],
     } },
   }));
-  for (const text of ['Unsaved preview', 'Priya Sharma', 'Returns', '0 missing before, 1 after', 'Reason for change', 'Apply change', 'Cancel preview']) {
+  for (const text of ['Unsaved preview', 'Priya Sharma', 'Returns', '0 missing before, 1 after', 'Check backups',
+    'Tara Bhat would help cover this work', 'Covered in this preview', 'Reason for change', 'Apply change', 'Cancel preview']) {
     assert.ok(html.includes(text), text);
   }
 });

@@ -25,7 +25,7 @@ Use **History** to filter saved changes and open their details. Each entry shows
 
 1. Sign in, then click **Generate roster** with **November 2026** selected. Enter a short reason and confirm. The sample should show 840 of 840 coverage checks passed.
 2. Choose **November 17**, select **Brand**, and choose **Juniper & Co**. Priya Sharma covers Customer messages and Returns.
-3. Under **Record availability**, choose Priya, enter November 17, and select **Approved leave**. Click **Preview impact** to see the two work areas that would need a replacement. Enter a reason to apply, or cancel the proposal. If you apply it, preview and apply **Clear recorded absence** to restore coverage. Open **History** to see both saved changes.
+3. Under **Record availability**, choose Priya, enter November 17, and select **Approved leave**. Click **Preview impact**, then **Check backups** next to either affected work area. The sample shows why no one else can cover. Enter a reason to apply, or cancel the proposal. If you apply it, preview and apply **Clear recorded absence** to restore coverage. Open **History** to see both saved changes.
 4. Use **Edit a daily assignment** and **Preview impact** to see the effect of a manual choice. The manager can finalize the roster once staffing and assignment errors are cleared.
 5. In **Settings**, edit the employees, pods and leads, brands, work areas, eligibility, or holidays. A work area can inherit its brand calendar or use its own. Enter a staffing minimum for a weekday or an exact date. Saving a rule rechecks affected roster dates.
 
@@ -50,7 +50,9 @@ Use **History** to filter saved changes and open their details. Each entry shows
 5. **Conflicting needs.** Hard capacity and availability rules apply to every draft. A valid partial draft can be saved for review, and unresolved shortages block finalization.
 6. **Manager control.** The manager controls setup, time-off records, manual assignments, and finalization. Automatic changes are limited to dates affected by the edit.
 7. **Larger teams.** Measure solve time and data access at larger sizes. Independent dates, or groups of work without shared employees, are natural units to solve separately.
-8. **Another week.** Add backup recommendations to the simulator and validate whether a replacement would create another shortage.
+8. **Another week.** Add a roster export so managers can share a finalized schedule with their team.
+
+To see a successful replacement, preview unavailability for a scheduled **Stone & Stem** worker on **November 21**. The preview names the worker who would step in and shows that its two-person minimum remains covered. For an open gap, **Check backups** tests eligible moves across the whole day and identifies any shortage a move would create elsewhere.
 
 The daily model treats work as one assignment per person per date. Approved compatible tasks can share that assignment within one brand. [Decision log](DECISIONS.md)
 

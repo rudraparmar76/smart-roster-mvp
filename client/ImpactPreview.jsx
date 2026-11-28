@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { absenceLabels, catalogLookups, dateLabel } from './shared.js';
 import { ReasonField } from './ChangeReason.jsx';
+import { BackupOptions } from './BackupOptions.jsx';
 
-export function ImpactPreview({ preview, catalog, pending, onApply, onCancel }) {
+export function ImpactPreview({ preview, catalog, pending, onApply, onCancel, onCheckBackups }) {
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
   const lookup = catalogLookups(catalog);
@@ -16,6 +17,11 @@ export function ImpactPreview({ preview, catalog, pending, onApply, onCancel }) 
   const work = value => value
     ? `${lookup.brands.get(value.brandId)?.name} · ${value.processes.map(id => lookup.processes.get(id)?.name).join(', ')}`
     : 'Unassigned';
+  const backupsByDay = new Map();
+  for (const target of result.backups ?? []) {
+    if (!backupsByDay.has(target.day)) backupsByDay.set(target.day, []);
+    backupsByDay.get(target.day).push(target);
+  }
 
   return <section className="panel impact-preview" aria-labelledby="preview-heading">
     <header className="preview-heading">
@@ -30,6 +36,7 @@ export function ImpactPreview({ preview, catalog, pending, onApply, onCancel }) 
       {result.withoutRoster.length} {result.withoutRoster.length === 1 ? 'date has' : 'dates have'} no draft yet.
       Applying records availability for future generation.
     </p>}
+    {result.backups?.some(target => target.missing > 0) && <p>Backup options show possible moves. <strong>Apply change</strong> saves the plan shown in this preview.</p>}
     {result.impact.map(item => <details key={item.day} open={result.impact.length === 1 || undefined}>
       <summary>{dateLabel(item.day)} · {item.gapsBefore} gaps before · {item.gapsAfter} after</summary>
       {item.gaps.length > 0 && <ul>{item.gaps.map(gap => <li key={gap.process}>
@@ -42,6 +49,8 @@ export function ImpactPreview({ preview, catalog, pending, onApply, onCancel }) 
         item.droppedPins.map(id => lookup.employees.get(id)?.name ?? id).join(', ')
       }</p>}
       {!item.gaps.length && !item.assignments.length && !item.droppedPins.length && <p>Coverage and assignments are the same.</p>}
+      {(backupsByDay.get(item.day) ?? []).map(target => <BackupOptions key={target.processId} target={target}
+        pending={pending} onCheck={onCheckBackups} />)}
     </details>)}
     <form onSubmit={event => {
       event.preventDefault();

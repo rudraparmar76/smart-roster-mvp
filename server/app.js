@@ -2,10 +2,12 @@ import express from 'express';
 import { z } from 'zod';
 import { registerAccounts } from './accounts.js';
 import { auditActions } from './audit.js';
+import { assessBackups } from './backups.js';
 import { RosterError, id, readInput } from './calendar.js';
 import { editCatalog } from './catalog.js';
 import {
-  changeAvailability, editAssignment, finalizeRoster, generateRoster, previewWorkspace, summarizeMonth, updateWorkspace,
+  changeAvailability, datesInRange, editAssignment, finalizeRoster, generateRoster,
+  previewWorkspace, simulateWorkspace, summarizeMonth, updateWorkspace,
 } from './rosters.js';
 
 const revision = z.number().int().nonnegative();
@@ -22,6 +24,7 @@ const catalogInput = z.object({ revision, record: z.record(z.string(), z.unknown
 const reasonInput = z.object({ reason: z.string().trim().min(3, 'Enter a reason for this change.').max(300) });
 const historyRevision = z.coerce.number().int().min(1).max(2147483647);
 const historyInput = z.object({ action: z.enum(auditActions).optional(), before: historyRevision.optional() });
+const backupInput = z.object({ day: z.string(), processId: id, offset: z.number().int().nonnegative().default(0) });
 
 export function createApp(store) {
   const app = express();
@@ -97,6 +100,28 @@ export function createApp(store) {
   app.post('/api/rosters/:month/assignment/preview', async (req, res) => {
     const input = readInput(assignmentInput, req.body);
     res.json(await previewWorkspace(store, input.revision, ws => editAssignment(ws, req.params.month, input)));
+  });
+  async function inspectBackups(res, revision, input, run) {
+    const { workspace, result } = await simulateWorkspace(store, revision, run);
+    if (!result.impact?.some(item => item.day === input.day)) {
+      throw new RosterError('Choose an affected roster date from the preview.', 422);
+    }
+    res.json(await assessBackups(workspace, input));
+  }
+  app.post('/api/availability/preview/backups', async (req, res) => {
+    const proposal = readInput(changeInput, req.body);
+    const input = readInput(backupInput, req.body.backup);
+    if (!datesInRange(proposal.start, proposal.end).includes(input.day)) {
+      throw new RosterError('Choose a date within the availability proposal.', 422);
+    }
+    await inspectBackups(res, proposal.revision, input, ws =>
+      changeAvailability(ws, { ...proposal, start: input.day, end: input.day }));
+  });
+  app.post('/api/rosters/:month/assignment/preview/backups', async (req, res) => {
+    const proposal = readInput(assignmentInput, req.body);
+    const input = readInput(backupInput, req.body.backup);
+    if (proposal.day !== input.day) throw new RosterError('Choose the assignment date.', 422);
+    await inspectBackups(res, proposal.revision, input, ws => editAssignment(ws, req.params.month, proposal));
   });
   app.put('/api/availability', async (req, res) => {
     const input = readInput(changeInput, req.body);

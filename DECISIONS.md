@@ -143,3 +143,10 @@ Decisions 001–010 describe the original local MVP. Decisions 011 onward descri
 - **Why and alternatives.** Writing history after the roster could leave an unexplained change if the second write failed. A server-side record ties the change to the manager who applied it.
 - **Effect and trade-off.** History can be filtered by action and opened per entry. It starts with new saved changes. No-op saves, previews, failed writes, and canceled proposals have no audit entry.
 - **Verification.** Tests compare database state and history for previews, stale writes, and denied saves. A deliberately failed audit insert rolls back its associated roster edit.
+
+## 021. Validate backup moves against the whole day
+
+- **Choice.** Show replacements the preview already found. For each remaining gap, test eligible and available workers one work area at a time while preserving manual choices. First require the move to improve the selected gap and preserve coverage elsewhere. If that is infeasible, show the impact of a plan that fills at least one missing slot.
+- **Why and alternatives.** An eligibility list misses the work an employee would leave behind. Reusing the solver and validator shows whether an apparently available replacement improves coverage or shifts a shortage.
+- **Effect and trade-off.** Managers can review checked alternatives in six-option batches, including named shortages and unavailable candidates. Backup checks leave the database untouched. Apply saves the original proposal. A specific alternative can be previewed as a manual assignment.
+- **Verification.** Tests cover a safe reassignment, a shortage shifted across brands, an automatic replacement, a fixed assignment, and read-only backup checks.

@@ -40,6 +40,11 @@ try {
   const record = { start: '2026-11-17', employeeId: 'e01', kind: 'leave' };
   const preview = await update('/api/availability/preview', 'POST', { revision: generated.revision, ...record });
   assert.equal(preview.impact[0].gapsAfter, 2);
+  const backs = await update('/api/availability/preview/backups', 'POST', {
+    revision: generated.revision, ...record, backup: { day: record.start, processId: 'b01-rt' },
+  });
+  assert.equal(backs.candidates.length, 0);
+  assert.equal(backs.unavailable[0].name, 'Priya Sharma');
   assert.equal((await (await get(path)).json()).summary.gaps, 0);
   assert.equal((await (await get('/api/audit')).json()).entries.length, 1);
   const saved = await update('/api/availability', 'PUT', { revision: generated.revision, ...record });
@@ -58,7 +63,7 @@ try {
   assert.equal(audit[0].actorUsername, 'smoke-test');
   const detail = await (await get('/api/audit/' + saved.revision)).json();
   assert.equal(detail.detail.after[0].availability, 'Approved leave');
-  console.log('Compiled website HTTP flow passed. 840/840 baseline, read-only preview, applied changes, named audit history, and finalization.');
+  console.log('Compiled website HTTP flow passed. 840/840 baseline, read-only preview and backup check, named audit history, and finalization.');
 } finally {
   await site.close();
 }
