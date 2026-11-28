@@ -178,6 +178,13 @@ summary { cursor: pointer; color: var(--teal-dark); font-weight: 670; }
 .impact ul { margin-block: .45rem .15rem; padding-inline-start: 1.25rem; }
 .impact p { color: var(--muted); margin-top: .4rem; }
 .notice .text-button { margin-inline-start: .5rem; }
+.change-fields { display: grid; gap: .65rem; min-width: 0; border: 0; margin: 0; padding: 0; }
+.impact-preview { padding: 1rem; margin-bottom: 1rem; display: grid; gap: .75rem; border-color: #a4beb9; }
+.preview-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.preview-heading p, .impact-preview > p { color: var(--muted); margin-top: .25rem; }
+.impact-preview details { border: 1px solid var(--line); border-radius: .5rem; padding: .6rem; }
+.impact-preview details ul { margin-block: .45rem 0; padding-inline-start: 1.2rem; }
+.impact-preview details p { margin-top: .4rem; }
 .site-nav .nav-link { min-height: auto; background: none; color: #dce9ed; padding: .45rem .65rem; border: 0; font-weight: 500; }
 .site-nav .nav-link:hover, .site-nav .nav-link.nav-current { background: #284451; color: white; }
 .setup-nav { padding: .82rem; display: flex; flex-wrap: wrap; gap: .5rem; }

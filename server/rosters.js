@@ -18,6 +18,20 @@ export async function updateWorkspace(store, revision, change) {
   return { workspace, result };
 }
 
+export async function previewWorkspace(store, revision, change) {
+  const workspace = await store.read();
+  if (workspace.revision !== revision) throw staleRoster();
+  const result = await change(structuredClone(workspace));
+  const impact = result.impact ?? [];
+  const assessed = new Set(impact.map(item => item.day));
+  return {
+    revision: workspace.revision,
+    unchanged: Boolean(result.unchanged),
+    impact,
+    withoutRoster: (result.changedDates ?? []).filter(day => !assessed.has(day)),
+  };
+}
+
 function totals(reports) {
   const sum = { required: 0, gaps: 0, missing: 0, errors: 0, preferences: 0 };
   for (const report of reports) {
@@ -77,10 +91,23 @@ export function compareDay(before, after, droppedPins = []) {
       before, after,
     }];
   });
-  const priorPeople = new Map(before.people.map(person => [person.id, person.work]));
-  const changedAssignments = after.people.filter(person =>
-    JSON.stringify(person.work) !== JSON.stringify(priorPeople.get(person.id) ?? null)).length;
-  return { day: after.day, gaps: changes('missing'), requirements: changes('required'), changedAssignments, droppedPins };
+  const priorPeople = new Map(before.people.map(person => [person.id, person]));
+  const nextPeople = new Map(after.people.map(person => [person.id, person]));
+  const assignments = [...new Set([...priorPeople.keys(), ...nextPeople.keys()])].flatMap(id => {
+    const old = priorPeople.get(id);
+    const current = nextPeople.get(id);
+    const previousWork = old?.work ?? null;
+    const currentWork = current?.work ?? null;
+    return JSON.stringify(previousWork) === JSON.stringify(currentWork) ? [] : [{
+      employeeId: id, name: (current ?? old).name, before: previousWork, after: currentWork,
+    }];
+  });
+  return {
+    day: after.day, gaps: changes('missing'), requirements: changes('required'), assignments,
+    changedAssignments: assignments.length, droppedPins,
+    gapsBefore: before.coverage.filter(row => row.missing).length,
+    gapsAfter: after.coverage.filter(row => row.missing).length,
+  };
 }
 
 function savedDay(planned) {
@@ -127,11 +154,11 @@ export async function changeAvailability(workspace, { start, end, employeeId, ki
   const employee = index.employees.get(employeeId);
   if (!employee) throw new RosterError('Choose an existing employee.');
   const impact = [];
-  let changed = 0;
+  const changedDates = [];
   for (const day of datesInRange(start, end)) {
     const absences = workspace.absences[day] ?? {};
     if ((absences[employeeId] ?? null) === kind) continue;
-    changed += 1;
+    changedDates.push(day);
     const roster = workspace.rosters[day.slice(0, 7)];
     const saved = roster?.days[day];
     const before = saved ? validateDay(index, day, absences, saved.assignments) : null;
@@ -150,9 +177,9 @@ export async function changeAvailability(workspace, { start, end, employeeId, ki
     }
   }
   return {
-    message: changed ? `Availability saved for ${employee.name}. ${impact.length} roster dates rechecked.`
+    message: changedDates.length ? `Availability saved for ${employee.name}. ${impact.length} roster dates rechecked.`
       : 'This availability was already recorded.',
-    unchanged: changed === 0, impact,
+    unchanged: changedDates.length === 0, impact, changedDates,
   };
 }
 
