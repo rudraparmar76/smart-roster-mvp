@@ -1,21 +1,21 @@
-# MVP verification
+# Required features verification
 
 | Check | Result |
 | --- | --- |
-| Automated tests | 19 passed on Windows x64 with Python 3.12. |
-| November 2026 baseline | 840 of 840 required work-area checks passed, with zero shortages. |
-| Scheduling accuracy | Exhaustive small cases matched the solver objective. Fixed time off blocked assignments, while a preferred day off could yield to coverage. |
-| Assignment validation | The validator rejected deliberate duplicate, ineligible, unavailable, and closed-work assignments. |
-| Priya's November 17 leave | Customer messages and Returns each showed one missing person, with Priya's leave identified. Other dates kept their assignments. Clearing leave restored both work areas. |
-| Backup staffing | Stone & Stem kept its two-person Saturday minimum when one scheduled employee became unavailable. |
-| Persistence and recovery | Changes survived restart. Simulated solver failures rolled back an absence change and a regeneration. |
-| Extracted Windows ZIP | The bundled executable started with Python removed from its PATH. Its local HTTP flow served the interface and CSS, generated the month, saved leave, retained it after restart, and cleared it. |
+| Scheduling baseline | 840 of 840 November 2026 coverage checks passed. The Node solver also matched an exhaustive small-instance comparison. |
+| Availability changes | Priya's leave opened two shortages on November 17. Clearing it restored both. Unrelated dates kept their assignments. A multi-employee brand maintained a two-person minimum when a scheduled worker became unavailable. |
+| Manual editing and finalization | A manual assignment survived regeneration. An invalid pin was rejected. Unresolved shortages blocked finalization. Applying a later change reopened the draft for review. |
+| Settings | Tests created, edited, and removed a pod, employee, brand, work area, and eligibility records. An exact-date staffing change and a holiday rechecked only affected dates. Related records blocked unsafe deletion. |
+| PostgreSQL | Tests reopened a persisted embedded PostgreSQL database, rejected a stale revision, and rolled back a failed save along with its revision. |
+| Website | Eleven automated tests passed. The React first-visit, roster, and settings markup rendered. Vite compiled the site and the built application served its assets and passed the live local HTTP workflow. |
 
-The packaged smoke test uses the live website's HTTP forms. A separate visual check in the desktop browser was blocked by the computer-use environment.
+The browser-facing HTTP workflow was tested against embedded PostgreSQL. The separate desktop browser preview could not reach the development server from this environment.
 
 ## Reproduce
 
-```powershell
-.venv\Scripts\python -m unittest discover -s tests -v
-.venv\Scripts\python tools/smoke_windows.py path\to\Smart-Roster-Windows.zip
+```sh
+npm ci
+npm test
+npm run build
+npm run verify:site
 ```

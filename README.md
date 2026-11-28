@@ -1,63 +1,59 @@
 # Smart Roster
 
-Smart Roster is a browser-based tool that generates a monthly staff roster, checks whether client work is covered, and updates the draft when someone becomes unavailable. The local MVP ships with 32 fictional employees, 25 brands, four pods, and a sample holiday.
+Smart Roster is a React and Node website for generating, reviewing, and managing monthly staff rosters. Express serves the roster API. PostgreSQL stores the catalog, availability, roster dates, and saved drafts. The sample workspace has 32 fictional employees, 25 brands, and four pods.
 
-## Start using the website
+## Run the website locally
 
-On Windows, extract the full download and double-click **Start Smart Roster.exe**. The launcher opens the website in your default browser. Keep the launcher window open while you use the site. The included **START HERE.txt** walks through the example.
+Use Node.js 22.13 or newer. In the project folder, run:
 
-1. Leave **November 2026** selected and click **Generate roster**. The sample starts with zero staffing gaps.
-2. Pick **Tuesday, November 17**. In **Daily coverage**, filter for **Juniper & Co**. Priya Sharma covers Customer messages and Returns.
-3. Under **Change availability**, choose Priya Sharma and **Approved leave**. Click **Save and check coverage**. The two work areas show a shortage because Priya is their only eligible employee.
-4. Choose **Clear recorded absence** and save. Both shortages are resolved. Choose a month and **View saved roster** to open a draft again later.
-
-Use the **Team schedule** pod filter to review a team. Expand **View the whole month for these employees** to see the month in one grid.
-
-The Windows app creates a `data` folder next to the launcher. Keep that folder when moving the app to retain saved data. The website listens only on this computer.
-
-## Run or build from source
-
-Use Python 3.12 and a virtual environment.
-
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m roster.launcher
-.venv\Scripts\python -m unittest discover -s tests -v
+```sh
+npm ci
+npm run dev
 ```
 
-To create the self-contained Windows x64 bundle, run on Windows using the same Python environment.
+Open **http://127.0.0.1:4173** in your browser. Leave the command window open while you work. The app creates an embedded PostgreSQL database in `data/postgres` and loads the sample workspace on first run. Saved changes stay in that folder.
 
-```powershell
-.venv\Scripts\python -m pip install -r requirements-build.txt
-.venv\Scripts\python -m PyInstaller --noconfirm SmartRoster.spec
-Copy-Item -LiteralPath 'START HERE.txt' -Destination 'dist/Smart Roster'
-```
+To connect to a PostgreSQL server, copy `.env.example` to `.env` and set `DATABASE_URL` for a database dedicated to Smart Roster. The app creates its tables there. The earlier Windows MVP and its SQLite database use their own storage. The new website starts with the seeded PostgreSQL workspace.
 
-Distribute the full `dist/Smart Roster` folder. For a second sample setup, edit a copy of `roster/sample_data.json` and pass `--seed` and a new `--db` path to the launcher. Existing databases retain their saved staffing catalog and dated changes.
+## Try the sample
 
-## Assignment breakdown
+1. Click **Generate roster** with **November 2026** selected. The sample should show 840 of 840 coverage checks passed.
+2. Choose **November 17**, select **Brand**, and choose **Juniper & Co**. Priya Sharma covers Customer messages and Returns.
+3. Under **Record availability**, choose Priya, enter November 17, and save **Approved leave**. The two work areas each need a replacement. Clear the absence to restore coverage.
+4. Use **Edit a daily assignment** to make a manual choice, or return it to the scheduler. The manager can finalize the roster once staffing and assignment errors are cleared.
+5. In **Settings**, edit the employees, pods and leads, brands, work areas, eligibility, or holidays. A work area can inherit its brand calendar or use its own. Enter a staffing minimum for a weekday or an exact date. Saving a rule rechecks affected roster dates.
 
-| Assessment requirement | Scheduling MVP |
+## Required-feature breakdown
+
+| Assessment requirement | Website behavior |
 | --- | --- |
-| 3A. Team, brand, and process management | Validated sample catalog with regular owners, backup eligibility, pods and leads. Full browser catalog editing follows in a later milestone. |
-| 3B. Client-specific operating rules | Independent operating calendars, holidays, employee availability and weekday minimums. |
-| 3C. Monthly roster generation | Month picker, optimized draft generation and SQLite persistence. |
-| 3D. Conflict detection and validation | Independent eligibility and coverage checks, missing headcounts and reasons, and preferred-day warnings. |
-| 3E. Roster views and editing | Company roster, pod filter, daily coverage by brand and process, daily employee statuses, monthly employee grid, and a dated availability form. Dedicated stakeholder views and manual assignment editing follow later. |
-| 3F. Handling changes | Record or clear an absence and recheck all brands for that date. |
-| 4. Sample data and assumptions | 32 people, 25 brands, three operating calendars, and fixed and preferred days off. |
-| 7–9. Submission | The private source repo and documentation are ready for review. Public hosting and the final assessment submission materials follow after the scheduling MVP. |
+| 3A. Staff, brands, and processes | Add, edit, and remove staff, pods, leads, brands, processes, and eligible assignments from Settings. A person may cover more than one compatible process within one brand. |
+| 3B. Client-specific working rules | Configure brand and process days, holiday rules, weekly offs, and default, weekday, or date-specific staffing minimums. |
+| 3C. Monthly generation | Generate and reopen a month. The solver accounts for hard availability, eligibility, open work, and preferred days off. |
+| 3D. Conflict detection | Review missing headcount, why an eligible employee could not cover, and any preferred day overridden. Validation checks that an employee has at most one assignment per day. |
+| 3E. Views and editing | Switch among company, pod, brand, process, and employee views. Edit a person's assignment on a date and validate the resulting coverage before finalizing. |
+| 3F. Handling changes | Record one or several availability dates or edit a staffing rule. The app rechecks affected dates and describes the saved impact. |
+| 4. Representative sample | Includes solo and multi-person brands, staggered weekly offs, shared processes, a cross-brand allocation, and a sample holiday. |
 
-## How the scheduling decisions work
+## Scheduling design
 
-1. **Employees, brands, and pods.** Every employee belongs to a pod with a named lead. Each brand owns work areas with calendars and staffing targets. An allocation says what work an employee is eligible to do. A cross-trained employee can have multiple eligible options.
-2. **Generation and validation.** Each date is solved independently. CP-SAT tries to cover the most required headcount, honor preferred days off, then minimize how many assignments it uses. A separate validator counts the actual assignments and checks for conflicts. Fixed weekly offs and approved absences always block work.
-3. **Solo and multi-employee brands.** An approved group lets one employee cover compatible work on a single brand on the same day. A process minimum of two still means two distinct employees. For teams, each available person can be selected for one eligible daily assignment.
-4. **Sole owner unavailable.** The solver uses any configured eligible backup or shows which work is short and why the eligible employees are unavailable. In the November 17 example, both Juniper work areas need coverage after Priya goes on leave.
-5. **Conflicting requirements.** The app saves the best valid draft with specific remaining gaps. Mandatory availability and capacity rules still apply. A solver result whose optimum cannot be confirmed is reported separately, and the saved draft is retained.
-6. **Automation and human control.** The app generates, validates, and rechecks schedules after an edit. The manager chooses staffing rules and which availability changes to apply. The MVP stores drafts for review.
-7. **Doubling the team.** Measure time and quality on larger inputs first. If daily solving becomes slow, solve groups of brands independently where their eligible employees never overlap. Introduce concurrent solves only after verifying the same outcomes.
-8. **One extra week.** Add a browser editor for eligibility and coverage rules, with previews of affected dates. This would let the manager act on the shortages surfaced by the MVP.
+1. **Data model.** A validated catalog connects brands to work areas and staff to pods and assignments. Dated absence, draft, and roster rows are stored in PostgreSQL.
+2. **Solver and checker.** HiGHS optimizes each date for headcount coverage, then preferences, then the number of assignments. A separate validator recomputes actual coverage and checks schedule constraints.
+3. **Solo and team accounts.** A single person may cover a configured group of open work areas within their brand. Two people are still needed where the minimum is two.
+4. **Sole owner unavailable.** Use any eligible substitution that the scheduler can find. If a role remains short, the draft shows the affected work, the count, and the available explanation.
+5. **Conflicting needs.** Hard capacity and availability rules apply to every draft. A valid partial draft can be saved for review, and unresolved shortages block finalization.
+6. **Manager control.** The manager controls setup, time-off records, manual assignments, and finalization. Automatic changes are limited to dates affected by the edit.
+7. **Larger teams.** Measure solve time and data access at larger sizes. Independent dates, or groups of work without shared employees, are natural units to solve separately.
+8. **Another week.** Add the pre-save impact simulator and audit history so a manager can compare a proposal with the saved roster and trace applied decisions.
 
-See [DECISIONS.md](DECISIONS.md) for the rationale, behavior changes, alternatives, and verification for each decision. See [VERIFICATION.md](VERIFICATION.md) for the checks run.
+The daily model treats work as one assignment per person per date. Approved compatible tasks can share that assignment within one brand. [Decision log](DECISIONS.md)
+
+## Verify locally
+
+```sh
+npm test
+npm run build
+npm run verify:site
+```
+
+To serve the compiled website after building, run `npm start`. See [verification results](VERIFICATION.md) for the checks run.
