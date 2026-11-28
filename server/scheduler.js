@@ -44,13 +44,13 @@ export function validPin(index, day, absences, employeeId, optionId) {
   return '';
 }
 
-export async function solveDay(index, day, absences, pins = {}) {
+export async function solveDay(index, day, absences, pins = {}, { coverageFloor = new Map() } = {}) {
   for (const [employee, option] of Object.entries(pins)) {
     const reason = validPin(index, day, absences, employee, option);
     if (reason) throw new RosterError(reason, 422);
   }
   const { demand, choices } = dayInputs(index, day, absences, pins);
-  if (!choices.length) return [];
+  if (!choices.length) return coverageFloor.size ? null : [];
   const byEmployee = new Map();
   const byProcess = new Map([...demand.keys()].map(key => [key, []]));
   const preferredWeight = index.employees.size + 1;
@@ -77,6 +77,11 @@ export async function solveDay(index, day, absences, pins = {}) {
     rows.push(`${[slack, ...byProcess.get(key)].join(' + ')} >= ${minimum}`);
     bounds.push(`0 <= ${slack} <= ${minimum}`);
   }
+  for (const [key, minimum] of coverageFloor) {
+    const variables = byProcess.get(key) ?? [];
+    if (variables.length < minimum) return null;
+    rows.push(`${variables.join(' + ')} >= ${minimum}`);
+  }
   const model = [
     'Minimize', `cost: ${cost.join(' + ')}`, 'Subject To',
     ...rows.map((row, i) => `r${i}: ${row}`),
@@ -85,6 +90,7 @@ export async function solveDay(index, day, absences, pins = {}) {
   const result = (await solver).solve(model, {
     time_limit: 1, mip_rel_gap: 0, mip_abs_gap: 0, output_flag: false, threads: 1,
   });
+  if (coverageFloor.size && result.Status === 'Infeasible') return null;
   if (result.Status !== 'Optimal') {
     throw new RosterError(`The best roster could not be confirmed for ${day}. Please try again.`, 503);
   }

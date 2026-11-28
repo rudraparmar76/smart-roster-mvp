@@ -165,6 +165,23 @@ function Workspace({ user, onLogout, onExpired, sessionBusy, sessionError }) {
     if (applied) setPreview(null);
   }
 
+  async function checkBackups(backup) {
+    const proposed = preview;
+    try {
+      return await api(proposed.path + '/preview/backups', {
+        method: 'POST', data: { ...proposed.fields, revision: proposed.result.revision, backup },
+      });
+    } catch (problem) {
+      if (problem.status === 409) {
+        setError(problem.message);
+        setPreview(null);
+        setRefresh(value => value + 1);
+      }
+      if (problem.status === 401) onExpired();
+      throw problem;
+    }
+  }
+
   const changeMonth = next => {
     if (!next) return;
     setMonth(next);
@@ -209,7 +226,7 @@ function Workspace({ user, onLogout, onExpired, sessionBusy, sessionError }) {
         {loading && !workspace && <p className="notice">Loading the roster workspace…</p>}
       </div>
       {preview && workspace && <ImpactPreview preview={preview} catalog={workspace.catalog} pending={busy}
-        onApply={applyPreview} onCancel={() => setPreview(null)} />}
+        onApply={applyPreview} onCancel={() => setPreview(null)} onCheckBackups={checkBackups} />}
       {confirmation && <ChangeReason message={confirmation.title} pending={busy}
         onConfirm={confirmSave} onCancel={cancelConfirmation} />}
       {workspace && page === 'roster' && <Roster data={workspace} pending={locked || loading || workspace.roster.month !== month}

@@ -1,4 +1,4 @@
-import { absenceLabels, indexCatalog } from './calendar.js';
+import { absenceLabels, describeWork, indexCatalog } from './calendar.js';
 
 export const auditActions = ['generate', 'finalize', 'availability', 'assignment', 'settings'];
 const pageSize = 25;
@@ -67,11 +67,6 @@ function monthState(workspace, month) {
     dates: Object.keys(roster.days).length,
     assignments: Object.values(roster.days).reduce((sum, day) => sum + day.assignments.length, 0),
   };
-}
-
-function describeWork(index, work) {
-  if (!work) return 'Unassigned';
-  return `${index.brands.get(work.brandId)?.name ?? work.brandId} · ${work.processes.map(id => index.processes.get(id)?.name ?? id).join(', ')}`;
 }
 
 function explainPin(workspace, subject, index) {

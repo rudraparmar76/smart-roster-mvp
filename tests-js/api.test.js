@@ -122,12 +122,35 @@ test('what-if requests leave the database unchanged and an old preview cannot be
   assert.deepEqual(preview.body.impact[0].gaps.map(item => item.processName), ['Customer messages', 'Returns']);
   assert.equal(preview.body.impact[0].assignments[0].name, 'Priya Sharma');
   assert.equal(preview.body.impact[0].assignments[0].after, null);
+  assert.deepEqual(preview.body.backups.filter(item => item.brandName === 'Juniper & Co').map(item => item.missing), [1, 1]);
+  const backup = { day: leave.start, processId: 'b01-rt' };
+  const checked = await api('/api/availability/preview/backups', { method: 'POST', data: { ...leave, backup } });
+  assert.equal(checked.code, 200);
+  assert.deepEqual(checked.body.candidates, []);
+  assert.deepEqual(checked.body.unavailable, [{ employeeId: 'e01', name: 'Priya Sharma', reasons: ['Approved leave'] }]);
+  const wrongDate = await api('/api/availability/preview/backups', {
+    method: 'POST', data: { ...leave, backup: { ...backup, day: '2026-11-18' } },
+  });
+  assert.equal(wrongDate.code, 422);
+
+  const saturday = '2026-11-21';
+  const staffed = summarizeMonth(before, '2026-11', saturday).report.coverage.find(row => row.processId === 'b24-cs');
+  const substitute = await api('/api/availability/preview', { method: 'POST', data: {
+    revision: before.revision, start: saturday, employeeId: staffed.assigned[0], kind: 'unavailable',
+  } });
+  assert.equal(substitute.code, 200);
+  const covered = substitute.body.backups.find(item => item.processId === 'b24-cs');
+  assert.equal(covered.missing, 0);
+  assert.equal(covered.required, 2);
+  assert.equal(covered.automaticallyAssigned.length, 1);
   assert.deepEqual(await store.read(), before);
 
   const pin = { revision: before.revision, day: '2026-11-17', employeeId: 'e01', mode: 'off' };
   const manual = await api(month + '/assignment/preview', { method: 'POST', data: pin });
   assert.equal(manual.code, 200);
   assert.equal(manual.body.impact[0].gapsAfter, 2);
+  const manualBackup = await api(month + '/assignment/preview/backups', { method: 'POST', data: { ...pin, backup } });
+  assert.deepEqual(manualBackup.body.unavailable[0].reasons, ['Manual roster choice on this date']);
   const invalid = await api(month + '/assignment/preview', { method: 'POST', data: {
     ...pin, mode: 'assign', optionId: 'e02-b02-cs',
   } });
@@ -143,6 +166,9 @@ test('what-if requests leave the database unchanged and an old preview cannot be
   assert.equal(applied.code, 200);
   const stale = await api('/api/availability', { method: 'PUT', data: { ...leave, reason } });
   assert.equal(stale.code, 409);
+  assert.equal((await api('/api/availability/preview/backups', {
+    method: 'POST', data: { ...leave, backup },
+  })).code, 409);
   assert.equal((await store.read()).absences['2026-11-17'], undefined);
 });
 
