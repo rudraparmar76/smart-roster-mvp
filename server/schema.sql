@@ -29,6 +29,13 @@ CREATE TABLE IF NOT EXISTS smart_roster_days (
 );
 CREATE INDEX IF NOT EXISTS smart_roster_days_month ON smart_roster_days(workspace_id, month);
 
+-- The app connects with the table-owning database role. Supabase API roles cannot
+-- read or write these tables through the public schema without an explicit policy.
+ALTER TABLE smart_roster_workspaces ENABLE ROW LEVEL SECURITY;
+ALTER TABLE smart_roster_absences ENABLE ROW LEVEL SECURITY;
+ALTER TABLE smart_roster_months ENABLE ROW LEVEL SECURITY;
+ALTER TABLE smart_roster_days ENABLE ROW LEVEL SECURITY;
+
 CREATE SCHEMA IF NOT EXISTS smart_roster_private;
 REVOKE ALL ON SCHEMA smart_roster_private FROM PUBLIC;
 

@@ -15,6 +15,8 @@ Open **http://127.0.0.1:4173** in your browser. Leave the command window open wh
 
 To connect to a PostgreSQL server, copy `.env.example` to `.env` and set `DATABASE_URL` for a database dedicated to Smart Roster. The app creates its tables there. The earlier Windows MVP and its SQLite database use their own storage. The new website starts with the seeded PostgreSQL workspace.
 
+See [the hosted demo guide](DEPLOYMENT.md) for deploying the compiled app and letting reviewers use the fictional data.
+
 ## Manager access and history
 
 On the first visit, create the workspace owner's manager account. The owner can add more people from **Managers**. Each manager signs in with their own username and password. An existing roster stays in the same database when the sign-in and history tables are added.
@@ -47,7 +49,7 @@ Finalizing captures the data used by the export. Later name-only updates leave t
 | 3F. Handling changes | Record one or several availability dates or edit a staffing rule. The app rechecks affected dates and describes the saved impact. |
 | 4. Representative sample | Includes solo and multi-person brands, staggered weekly offs, shared processes, a cross-brand allocation, and a sample holiday. |
 
-## Scheduling design
+## How I approached the assessment
 
 1. **Data model.** A validated catalog connects brands to work areas and staff to pods and assignments. Dated absence, draft, and roster rows are stored in PostgreSQL.
 2. **Solver and checker.** HiGHS optimizes each date for headcount coverage, then preferences, then the number of assignments. A separate validator recomputes actual coverage and checks schedule constraints.
