@@ -28,29 +28,32 @@ const historyInput = z.object({ action: z.enum(auditActions).optional(), before:
 const backupInput = z.object({ day: z.string(), processId: id, offset: z.number().int().nonnegative().default(0) });
 const exportInput = z.object({ pod: id.optional() });
 
-export function createApp(store) {
+export function createApp(store, { publicOrigin } = {}) {
   const app = express();
+  const publicHost = publicOrigin ? new URL(publicOrigin).host : null;
   app.disable('x-powered-by');
   app.set('json escape', true);
-  app.use('/api', express.json({ limit: '128kb' }));
-  app.use('/api', (req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    if (!['localhost', '127.0.0.1'].includes(req.hostname)) {
-      return next(new RosterError('Open Smart Roster using its local address.', 403));
-    }
-    const requestOrigin = req.get('Origin');
-    if (req.method !== 'GET' && requestOrigin
-        && requestOrigin !== `${req.protocol}://${req.get('Host')}`) {
-      return next(new RosterError('Open Smart Roster in the local website to save changes.', 403));
-    }
-    next();
-  });
-
   app.get('/api/health', async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
     await store.ping();
     res.json({ ready: true });
   });
-  registerAccounts(app, store.accounts);
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    const validHost = publicHost ? req.get('Host') === publicHost : ['localhost', '127.0.0.1'].includes(req.hostname);
+    if (!validHost) {
+      return next(new RosterError('Open Smart Roster using its configured website address.', 403));
+    }
+    const requestOrigin = req.get('Origin');
+    const expectedOrigin = publicOrigin ?? `${req.protocol}://${req.get('Host')}`;
+    if (req.method !== 'GET' && requestOrigin
+        && requestOrigin !== expectedOrigin) {
+      return next(new RosterError('Open Smart Roster directly to save changes.', 403));
+    }
+    next();
+  });
+  app.use('/api', express.json({ limit: '128kb' }));
+  registerAccounts(app, store.accounts, { hosted: Boolean(publicOrigin) });
 
   async function save(req, res, input, change, action, subject) {
     const { reason } = readInput(reasonInput, req.body);

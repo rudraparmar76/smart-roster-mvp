@@ -31,6 +31,11 @@ async function matchesPassword(password, saved = dummyHash) {
   return expected.length === hash.length && timingSafeEqual(expected, hash);
 }
 
+async function parseAccount(body) {
+  const { password, ...fields } = readInput(accountInput, body);
+  return { ...fields, passwordHash: await makePassword(password) };
+}
+
 export function accountStore(db, workspaceId) {
   async function insertAccount(executor, { username, name, passwordHash }, owner) {
     try {
@@ -54,6 +59,22 @@ export function accountStore(db, workspaceId) {
         await tx.query('SELECT id FROM smart_roster_workspaces WHERE id = $1 FOR UPDATE', [workspaceId]);
         if (!await needsSetup(tx)) throw new RosterError('A manager already exists. Sign in to continue.', 409);
         return insertAccount(tx, account, true);
+      });
+    },
+    async provisionHosted({ ownerPassword, reviewerPassword }) {
+      if (!await needsSetup()) return;
+      if (!ownerPassword || !reviewerPassword || ownerPassword === reviewerPassword) {
+        throw new Error('An empty hosted database needs distinct ROSTER_OWNER_PASSWORD and ROSTER_REVIEWER_PASSWORD values.');
+      }
+      const [owner, reviewer] = await Promise.all([
+        parseAccount({ username: 'workspace-owner', name: 'Workspace Owner', password: ownerPassword }),
+        parseAccount({ username: 'assessor', name: 'Assessment Reviewer', password: reviewerPassword }),
+      ]);
+      await db.transaction(async tx => {
+        await tx.query('SELECT id FROM smart_roster_workspaces WHERE id = $1 FOR UPDATE', [workspaceId]);
+        if (!await needsSetup(tx)) return;
+        await insertAccount(tx, owner, true);
+        await insertAccount(tx, reviewer, false);
       });
     },
     add: account => insertAccount(db, account, false),
@@ -87,9 +108,9 @@ function cookie(req) {
   return /(?:^|;\s*)smart_roster_session=([A-Za-z0-9_-]{43})(?:;|$)/.exec(req.get('Cookie') ?? '')?.[1];
 }
 
-const cookieOptions = req => ({ httpOnly: true, sameSite: 'strict', path: '/', secure: req.secure });
-
-export function registerAccounts(app, accounts) {
+export function registerAccounts(app, accounts, { hosted = false } = {}) {
+  const cookieOptions = req => ({ httpOnly: true, sameSite: 'strict', path: '/', secure: hosted || req.secure });
+  const needsSetup = () => !hosted && accounts.needsSetup();
   async function signIn(req, res, user) {
     const token = randomBytes(32).toString('base64url');
     await accounts.issue(user.id, token, new Date(Date.now() + lifetimeMs).toISOString());
@@ -98,16 +119,12 @@ export function registerAccounts(app, accounts) {
     res.json({ user, needsSetup: false });
   }
 
-  async function parseAccount(body) {
-    const { password, ...fields } = readInput(accountInput, body);
-    return { ...fields, passwordHash: await makePassword(password) };
-  }
-
   app.get('/api/auth/status', async (req, res) => {
     const user = await accounts.session(cookie(req));
-    res.json({ user, needsSetup: !user && await accounts.needsSetup() });
+    res.json({ user, needsSetup: !user && await needsSetup() });
   });
   app.post('/api/auth/setup', async (req, res) => {
+    if (hosted) throw new RosterError('The workspace owner sets up hosted accounts.', 403);
     const user = await accounts.first(await parseAccount(req.body));
     await signIn(req, res, user);
   });
@@ -122,7 +139,7 @@ export function registerAccounts(app, accounts) {
   app.post('/api/auth/logout', async (req, res) => {
     await accounts.revoke(cookie(req));
     res.clearCookie(sessionName, cookieOptions(req));
-    res.json({ user: null, needsSetup: await accounts.needsSetup() });
+    res.json({ user: null, needsSetup: await needsSetup() });
   });
 
   app.use('/api', async (req, _res, next) => {

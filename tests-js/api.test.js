@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,11 +14,13 @@ import { seedCatalog } from '../server/calendar.js';
 const firstManager = { username: 'owner-test', name: 'Roster Owner', password: 'example-owner-password' };
 const reason = 'Verify the scheduling change';
 
-async function testWebsite(t, store, initialCookie) {
-  const server = createApp(store).listen(0, '127.0.0.1');
+async function testWebsite(t, store, initialCookie, hosted = false) {
+  const server = createServer().listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
   const url = `http://127.0.0.1:${server.address().port}`;
+  const publicOrigin = hosted ? url.replace('http:', 'https:') : undefined;
+  server.on('request', createApp(store, { publicOrigin }));
   let cookie = initialCookie;
   const request = async (path, { method = 'GET', data, headers } = {}) => {
     const response = await fetch(url + path, {
@@ -34,8 +37,32 @@ async function testWebsite(t, store, initialCookie) {
     };
   };
   request.cookie = () => cookie;
+  request.publicOrigin = publicOrigin;
   return request;
 }
+
+test('hosted setup is provisioned once and only the configured website can change a roster', async t => {
+  const store = await connectWorkspace();
+  t.after(() => store.close());
+  const api = await testWebsite(t, store, undefined, true);
+  const send = (path, data, headers = {}) => api(path, {
+    method: 'POST', data, headers: { Origin: api.publicOrigin, ...headers },
+  });
+  assert.deepEqual((await api('/api/auth/status')).body, { user: null, needsSetup: false });
+  assert.equal((await send('/api/auth/setup', firstManager)).code, 403);
+  assert.equal(await store.accounts.needsSetup(), true);
+  const credentials = { ownerPassword: firstManager.password, reviewerPassword: 'example-reviewer-password' };
+  await Promise.all([store.accounts.provisionHosted(credentials), store.accounts.provisionHosted(credentials)]);
+  assert.deepEqual((await store.accounts.list()).map(({ username, owner }) => [username, owner]),
+    [['assessor', false], ['workspace-owner', true]]);
+  const reviewer = { username: 'assessor', password: credentials.reviewerPassword };
+  assert.equal((await send('/api/auth/login', reviewer, { Origin: 'https://another.example.com' })).code, 403);
+  const login = await send('/api/auth/login', reviewer);
+  assert.equal(login.code, 200);
+  assert.match(login.headers.get('set-cookie'), /Secure; HttpOnly; SameSite=Strict|HttpOnly; Secure; SameSite=Strict/);
+  assert.equal((await api('/api/catalog')).body.catalog.employees.length, 32);
+  assert.equal((await api('/api/auth/managers')).code, 403);
+});
 
 test('PostgreSQL keeps a monthly draft, validates editing, detects stale saves, and retains it after restart', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'smart-roster-sql-'));

@@ -157,3 +157,10 @@ Decisions 001–010 describe the original local MVP. Decisions 011 onward descri
 - **Why and alternatives.** Exporting from the live catalog can change a previously shared file after a name edit. A snapshot gives repeated downloads the same data and keeps downloadable months tied to finalization.
 - **Effect and trade-off.** Downloads leave the roster and history untouched. Reopening the month removes its downloadable snapshot until the next finalization. CSV uses UTF-8 and escapes spreadsheet formula prefixes, quotes, and line breaks.
 - **Verification.** Tests check authorized access, row counts, spreadsheet formatting, legacy months, preserved names, and a regenerated export.
+
+## 023. Deploy a dedicated HTTPS assessment workspace
+
+- **Choice.** Serve the compiled React app and API from one Node service connected to a dedicated PostgreSQL database. Provision an owner and separate reviewer in the first startup transaction.
+- **Why and alternatives.** Keeping one origin lets the existing session and API flow work behind the host's HTTPS proxy. Server-side account setup prevents a public visitor from becoming the first owner. The reviewer can exercise the workflow from a separate account.
+- **Effect and trade-off.** Hosted startup requires external PostgreSQL. The browser's account setup remains available on localhost. The demo uses fictional data and authorized reviewers share its saved roster state.
+- **Verification.** The API test covers first-start provisioning, cross-origin rejection, the HTTPS session cookie, and reviewer permissions. Verify the complete demo on the public URL after deployment.

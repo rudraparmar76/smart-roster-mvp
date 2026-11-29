@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: smart-roster-assessment
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        sync: false
+      - key: ROSTER_OWNER_PASSWORD
+        generateValue: true
+      - key: ROSTER_REVIEWER_PASSWORD
+        generateValue: true
