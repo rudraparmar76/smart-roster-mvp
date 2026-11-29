@@ -47,18 +47,6 @@ Finalizing captures the data used by the export. Later name-only updates leave t
 | 3F. Handling changes | Record one or several availability dates or edit a staffing rule. The app rechecks affected dates and describes the saved impact. |
 | 4. Representative sample | Includes solo and multi-person brands, staggered weekly offs, shared processes, a cross-brand allocation, and a sample holiday. |
 
-## Features beyond the core requirements
-
-- **What-if impact simulator.** Preview approved leave, unavailability, or a manual assignment against the saved roster. See which assignments and staffing gaps would change before deciding whether to apply the proposal.
-- **Audit trail.** History records who saved a change, when they saved it, and why. Open an entry to see the before-and-after values and the affected assignments and coverage.
-- **Owner and manager accounts.** Each manager signs in with their own account so history attributes their changes correctly. The workspace owner can also create manager accounts and view the manager list. The assessor login uses standard manager permissions in the hosted demo.
-
-### Implemented assessment bonuses
-
-- **Backup recommendations.** Test an eligible replacement against the whole day. The preview shows whether the move fixes the shortage or creates another one on a different brand or work area.
-- **Finalized CSV export.** Download the company roster or one pod. The export preserves employee names, assignments, and statuses as they were when the roster was finalized.
-- **Preference-aware scheduling and targeted updates.** The solver keeps preferred days off when coverage allows. After a saved availability or staffing-rule change, it recalculates only the affected dates.
-
 ## Scheduling design
 
 1. **Data model.** A validated catalog connects brands to work areas and staff to pods and assignments. Dated absence, draft, and roster rows are stored in PostgreSQL.
@@ -73,6 +61,18 @@ Finalizing captures the data used by the export. Later name-only updates leave t
 To see a successful replacement, preview unavailability for a scheduled **Stone & Stem** worker on **November 21**. The preview names the worker who would step in and shows that its two-person minimum remains covered. For an open gap, **Check backups** tests eligible moves across the whole day and identifies any shortage a move would create elsewhere.
 
 The daily model treats work as one assignment per person per date. Approved compatible tasks can share that assignment within one brand. [Decision log](DECISIONS.md)
+
+## Features beyond the core requirements
+
+- **What-if impact simulator.** Preview approved leave, unavailability, or a manual assignment against the saved roster. See which assignments and staffing gaps would change before deciding whether to apply the proposal.
+- **Audit trail.** History records who saved a change, when they saved it, and why. Open an entry to see the before-and-after values and the affected assignments and coverage.
+- **Owner and manager accounts.** Each manager signs in with their own account so history attributes their changes correctly. The workspace owner can also create manager accounts and view the manager list. The assessor login uses standard manager permissions in the hosted demo.
+
+### Implemented assessment bonuses
+
+- **Backup recommendations.** Test an eligible replacement against the whole day. The preview shows whether the move fixes the shortage or creates another one on a different brand or work area.
+- **Finalized CSV export.** Download the company roster or one pod. The export preserves employee names, assignments, and statuses as they were when the roster was finalized.
+- **Preference-aware scheduling and targeted updates.** The solver keeps preferred days off when coverage allows. After a saved availability or staffing-rule change, it recalculates only the affected dates.
 
 ## Verify locally
 
